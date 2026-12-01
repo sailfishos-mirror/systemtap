@@ -34,7 +34,11 @@ static int64_t _stp_gettimeofday_ns(void) {
 #if defined (__i386__) || defined (__x86_64__)
 #include <asm/cpufeature.h>
 #endif
-#ifdef STAPCONF_KTIME_GET_REAL
+#include <linux/time64.h>
+#include <linux/timer.h>
+#ifdef STAPCONF_KTIME_GET_REAL_TS64
+#include <linux/timekeeping.h>
+#elif defined(STAPCONF_KTIME_GET_REAL)
 #include <linux/ktime.h>
 #endif
 
@@ -98,7 +102,7 @@ typedef struct __stp_time_t {
     bool is_valid;
 } stp_time_t;
 
-static void *stp_time = NULL;
+static void __percpu *stp_time = NULL;
 
 /* Try to estimate the number of CPU cycles in a millisecond - i.e. kHz.  This
  * relies heavily on the accuracy of udelay.  By calling udelay twice, we
@@ -135,11 +139,19 @@ __stp_get_freq(void)
 }
 
 static void
-__stp_ktime_get_real_ts(struct timespec *ts)
+__stp_ktime_get_real_ts(struct timespec64 *ts)
 {
-#ifdef STAPCONF_KTIME_GET_REAL
-    ktime_get_real_ts(ts);
-#else /* STAPCONF_KTIME_GET_REAL */
+#ifdef STAPCONF_KTIME_GET_REAL_TS64
+    ktime_get_real_ts64(ts);
+#elif defined(STAPCONF_KTIME_GET_REAL)
+    /* v4.20 "y2038: remove unused time interfaces" dropped the
+       timespec-based ktime_get_real_ts(); ktime_get_real_ts64() is its
+       replacement and is probed above. */
+    struct timespec ts32;
+    ktime_get_real_ts(&ts32);
+    ts->tv_sec = ts32.tv_sec;
+    ts->tv_nsec = ts32.tv_nsec;
+#else /* neither - pre-ktime_get_real_ts kernel */
     struct timeval tv;
     do_gettimeofday(&tv);
     ts->tv_sec = tv.tv_sec;
@@ -155,7 +167,7 @@ __stp_time_local_update(void)
 {
     unsigned long flags;
     stp_time_t *time;
-    struct timespec ts;
+    struct timespec64 ts;
     int64_t ns;
     cycles_t cycles;
 
@@ -223,7 +235,7 @@ __stp_time_timer_callback(stp_timer_callback_parameter_t unused)
 static void
 __stp_init_time(void *info)
 {
-    struct timespec ts;
+    struct timespec64 ts;
     // XXX: The following code replaces the call to __stp_time_local_update():
 #if 1
     int64_t ns;
@@ -269,10 +281,11 @@ __stp_time_cpufreq_callback(struct notifier_block *self,
     struct cpufreq_freqs *freqs;
     int freq_khz;
     stp_time_t *time;
-    struct timespec ts;
+    struct timespec64 ts;
     int64_t ns;
     cycles_t cycles;
     int reset_timer_p = 0;
+    int cpu;
 
     switch (state) {
         case CPUFREQ_POSTCHANGE:
@@ -281,14 +294,22 @@ __stp_time_cpufreq_callback(struct notifier_block *self,
 #endif
             freqs = (struct cpufreq_freqs *)vfreqs;
             freq_khz = freqs->new;
-            time = per_cpu_ptr(stp_time, freqs->cpu);
+#ifdef STAPCONF_CPUFREQ_FREQS_POLICY
+            /* v5.3 "cpufreq: Call transition notifier only once for each
+               policy" replaced the per-cpu 'cpu' field with a policy
+               pointer. */
+            cpu = freqs->policy->cpu;
+#else
+            cpu = freqs->cpu;
+#endif
+            time = per_cpu_ptr(stp_time, cpu);
 	    if (unlikely(!time->is_valid))
 		    break;
 
             write_seqlock_irqsave(&time->lock, flags);
             if (time->freq != freq_khz) {
                     time->freq = freq_khz;
-                    // NB: freqs->cpu may not equal smp_processor_id(),
+                    // NB: cpu may not equal smp_processor_id(),
                     // so we can't update the subject processor's
                     // base_ns/base_cycles values just now.
                     reset_timer_p = 1;
@@ -296,10 +317,10 @@ __stp_time_cpufreq_callback(struct notifier_block *self,
             write_sequnlock_irqrestore(&time->lock, flags);
             if (reset_timer_p) {
 #ifdef DEBUG_TIME
-                    _stp_warn ("cpu%d %p freq->%d\n", freqs->cpu, (void*)time, freqs->new);
+                    _stp_warn ("cpu%d %p freq->%d\n", cpu, (void*)time, freqs->new);
 #endif
 #if defined(STAPCONF_SMPCALL_5ARGS) || defined(STAPCONF_SMPCALL_4ARGS)
-                    (void) smp_call_function_single (freqs->cpu, &__stp_time_smp_callback, 0,
+                    (void) smp_call_function_single (cpu, &__stp_time_smp_callback, 0,
 #ifdef STAPCONF_SMPCALL_5ARGS
                                                      1, /* nonatomic */
 #endif
@@ -349,7 +370,11 @@ _stp_kill_time(void)
         for_each_possible_cpu(cpu) {
             stp_time_t *time = per_cpu_ptr(stp_time, cpu);
             if (likely(time->is_valid)) {
+#ifdef STAPCONF_TIMER_DELETE_SYNC
+		    timer_delete_sync(&time->timer);
+#else
 		    del_timer_sync(&time->timer);
+#endif
 	    }
         }
 #ifdef CONFIG_CPU_FREQ
@@ -377,7 +402,9 @@ _stp_init_time(void)
     if (unlikely(stp_time == NULL))
 	    return -ENOMEM;
 
-#ifdef STAPCONF_ONEACHCPU_RETRY
+#ifdef STAPCONF_ONEACHCPU_VOID
+    on_each_cpu(__stp_init_time, NULL, 1);
+#elif defined(STAPCONF_ONEACHCPU_RETRY)
     ret = on_each_cpu(__stp_init_time, NULL, 0, 1);
 #else
     ret = on_each_cpu(__stp_init_time, NULL, 1);
