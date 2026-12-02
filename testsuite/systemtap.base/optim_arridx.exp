@@ -10,16 +10,16 @@ elide_global_a:long
 elide_global_b:long
 # functions
 exit:unknown ()
-%{ /* unprivileged */
-     atomic_set (session_state(), STAP_SESSION_STOPPING);
-     _stp_exit ();
-  %}
+{ %{ /* unprivileged */
+   atomic_set (session_state(), STAP_SESSION_STOPPING);
+   _stp_exit ();
+%} }
 fna:long (a:long)
-return a
+{ return a }
 fnb:long (a:long, b:long)
-return (a) + (b)
+{ return (a) + (b) }
 # probes
-begin /* <- begin */
+begin /*  <- begin */ 
   # locals
   idx2:long
   j:long
@@ -31,7 +31,7 @@ begin /* <- begin */
   cc:long
   dd:long
   ee:long
-{
+{ {
 (__global_arr2[(__global_elide_idx1) = (1)]) = (10);
 (__global_arr2[(idx2) = (2)]) = (20);
 (__global_arr2[3]) = (30);
@@ -53,26 +53,26 @@ if ((__global_elide_global_b) = (1)) (ee) = (1)
 (cc) = ((4) + ((cc) = (1)));
 printf("%d %d %d %d %d\\n", aa, bb, cc, dd, ee);
 __global_exit__overload_0();
-}
-end /* <- end */
-{
-printf("elide_idx1=%#x\\n", __global_elide_idx1);
-}
-end /* <- end */
+} }
+end /*  <- end */ 
+{ {
+printf("elide_idx1=%d\\n", __global_elide_idx1);
+} }
+end /*  <- end */ 
   # locals
   __idx0:long
   __val:long
-{
-foreach (__val = [__idx0] in __global_arr3-) printf("arr3[%#d]=%#x\\n", __idx0, __val);
-}
-end /* <- end */
-{
-printf("elide_global_a=%#x\\n", __global_elide_global_a);
-}
-end /* <- end */
-{
-printf("elide_global_b=%#x\\n", __global_elide_global_b);
-}
+{ {
+foreach (__val = [__idx0] in __global_arr3-) printf("arr3[%#d]=%d\\n", __idx0, __val);
+} }
+end /*  <- end */ 
+{ {
+printf("elide_global_a=%d\\n", __global_elide_global_a);
+} }
+end /*  <- end */ 
+{ {
+printf("elide_global_b=%d\\n", __global_elide_global_b);
+} }
 }
 
 # avoid propagating PR17301
