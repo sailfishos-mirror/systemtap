@@ -1809,6 +1809,7 @@ skip:
   else if (ispunct (c))
     {
       int c3 = input_peek (1);
+      int c4 = input_peek (2);
 
       // NB: if we were to recognize negative numeric literals here,
       // we'd introduce another grammar ambiguity:
@@ -1883,10 +1884,21 @@ skip:
       token_str = (char) c;
 
       // match all valid operators, in decreasing size order
-      if ((c == '<' && c2 == '<' && c3 == '<') ||
+      if (c == '>' && c2 == '>' && c3 == '>' && c4 == '=')
+        {
+          token_str.push_back (c2);
+          token_str.push_back (c3);
+          token_str.push_back (c4);
+          input_get (); // c2
+          input_get (); // c3
+          input_get (); // c4
+        }
+      else if ((c == '<' && c2 == '<' && c3 == '<') ||
           (c == '>' && c2 == '>' && c3 == '>') ||
           (c == '<' && c2 == '<' && c3 == '=') ||
-          (c == '>' && c2 == '>' && c3 == '='))
+          (c == '>' && c2 == '>' && c3 == '=') ||
+          (c == '|' && c2 == '|' && c3 == '=') ||
+          (c == '&' && c2 == '&' && c3 == '='))
         {
           token_str.push_back (c2);
           token_str.push_back (c3);
@@ -3368,6 +3380,9 @@ parser::parse_assignment ()
 	  t->content == "&=" ||
 	  t->content == "^=" ||
 	  t->content == "|=" ||
+	  t->content == "&&=" ||
+	  t->content == "||=" ||
+	  t->content == ">>>=" ||
 	  t->content == ".=" ||
 	  false))
     {

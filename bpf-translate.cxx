@@ -2967,6 +2967,42 @@ bpf_unparser::visit_ternary_expression (ternary_expression* e)
 void
 bpf_unparser::visit_assignment (assignment* e)
 {
+  // C has no &&= / ||= operators.  Like the other compound
+  // assignments, evaluate both sides first (no short-circuit), then
+  // compute and store the boolean result.
+  if (e->op == "||=" || e->op == "&&=")
+    {
+      value *l = emit_expr (e->left);
+      value *r = emit_expr (e->right);
+      value *res = this_prog.new_reg ();
+      value *zero = this_prog.new_imm (0);
+      block *set_true = this_prog.new_block ();
+      block *set_false = this_prog.new_block ();
+      block *test_right = this_prog.new_block ();
+      block *join = this_prog.new_block ();
+
+      if (e->op == "||=")
+	this_prog.mk_jcond (this_ins, NE, l, zero, set_true, test_right);
+      else
+	this_prog.mk_jcond (this_ins, NE, l, zero, test_right, set_false);
+
+      set_block (test_right);
+      this_prog.mk_jcond (this_ins, NE, r, zero, set_true, set_false);
+
+      set_block (set_true);
+      emit_mov (res, this_prog.new_imm (1));
+      emit_jmp (join);
+
+      set_block (set_false);
+      emit_mov (res, zero);
+      emit_jmp (join);
+
+      set_block (join);
+      emit_store (e->left, res);
+      result = res;
+      return;
+    }
+
   value *r = emit_expr (e->right);
 
   if (e->op == "<<<")
@@ -2988,6 +3024,8 @@ bpf_unparser::visit_assignment (assignment* e)
 	code = BPF_LSH;
       else if (e->op == ">>=")
 	code = BPF_ARSH;
+      else if (e->op == ">>>=")
+	code = BPF_RSH;
       else if (e->op == "&=")
 	code = BPF_AND;
       else if (e->op == "^=")

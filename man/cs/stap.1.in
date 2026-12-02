@@ -1241,7 +1241,7 @@ binární operátory nad řetězci
 (spojení řetězců)
 .TP
 číselné přiřazovací operátory
-.B = *= /= %= += \-= >>= <<= &= ^= |=
+.B = *= /= %= += \-= >>= >>>= <<= &= ^= |= &&= ||=
 .TP
 řetězcové přiřazovací operátory
 .B = .=

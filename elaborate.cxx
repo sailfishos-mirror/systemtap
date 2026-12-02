@@ -7393,6 +7393,9 @@ typeresolution_info::visit_assignment (assignment *e)
            e->op == "&=" ||
            e->op == "^=" ||
            e->op == "|=" ||
+           e->op == "&&=" ||
+           e->op == "||=" ||
+           e->op == ">>>=" ||
            e->op == "<<=" ||
            e->op == ">>=" ||
            false)

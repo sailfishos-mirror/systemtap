@@ -1355,14 +1355,14 @@ typical C rules for signed integers.  Division by zero or overflow is
 detected and results in an error.
 .TP
 binary numeric operators
-.B * / % + \- >> << & ^ | && ||
+.B * / % + \- >> >>> << & ^ | && ||
 .TP
 binary string operators
 .B .
 (string concatenation)
 .TP
 numeric assignment operators
-.B = *= /= %= += \-= >>= <<= &= ^= |=
+.B = *= /= %= += \-= >>= >>>= <<= &= ^= |= &&= ||=
 .TP
 string assignment operators
 .B = .=

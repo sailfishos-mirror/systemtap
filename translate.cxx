@@ -3842,6 +3842,10 @@ c_unparser_assignment::c_assignop(tmpvar & res,
 	macop = "+=";
       else if (op == "--" || op == "-=")
 	macop = "-=";
+      else if (op == "&&=" || op == "||=")
+	macop = op.substr(0, 2); // C has no &&= / ||= operators
+      else if (op == ">>>=")
+	macop = ">>>"; // C has no >>>= operator
       else if (oplen > 1 && op[oplen-1] == '=') // for *=, <<=, etc...
 	macop = op;
       else
@@ -3881,6 +3885,14 @@ c_unparser_assignment::c_assignop(tmpvar & res,
 			       << ((macop == "/=") ? "_stp_div64" : "_stp_mod64")
 			       << " (NULL, " << lval << ", " << rval << ");";
 		}
+	      else if (macop == "&&" || macop == "||")
+		// C has no &&= / ||= operators, so spell them out
+		o->newline() << lval << " = ((" << lval << ") "
+			     << macop << " (" << rval << "));";
+	      else if (macop == ">>>")
+		// C has no >>>= operator, so spell it out
+		o->newline() << lval << " = (int64_t)((uint64_t)(" << lval
+			     << ") >> ((" << rval << ") & 63));";
 	      else
 		o->newline() << lval << " " << macop << " " << rval << ";";
 	      res = lval;

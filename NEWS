@@ -1,5 +1,12 @@
 * What's new in version 5.7, PRERELEASE
 
+- New script language assignment operators &&= and ||= complete the
+  family of C-style compound assignments, and >>>= joins the existing
+  >>> shift.  Note that, as with the other compound assignments, the
+  right-hand side is evaluated before the left-hand side is tested, so
+  it is not short-circuited.  Use x = x && y / x = x || y for full C
+  short-circuit semantics.
+
 - stap-exporter now sends complete, connection-closed HTTP responses
   with an explicit Content-Length, and returns 503 Service Unavailable
   until a requested script has produced metrics.  This avoids clients

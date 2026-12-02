@@ -12,9 +12,12 @@ probe two
   a %= b
   a <<= b
   a >>= b
+  a >>>= b
   a &= b
   a ^= b
   a |= b
+  a &&= b
+  a ||= b
 
   # all ternary operators
   a ? b : c
