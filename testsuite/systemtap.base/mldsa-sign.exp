@@ -30,6 +30,9 @@ if {![mldsa_openssl_p]} {
 
 set stap_path $env(SYSTEMTAP_PATH)
 set work [exec mktemp -d /tmp/stap-mldsa-sign.XXXXXX]
+if [info exists env(SYSTEMTAP_DIR)] {
+    set old_systemtap_dir $env(SYSTEMTAP_DIR)
+}
 set env(SYSTEMTAP_DIR) $work
 
 # --- Phase 1: OpenSSL ML-DSA MOK + kernel sign-file ---
@@ -135,5 +138,9 @@ if {[catch {exec $stap_path/stap-authorize-cert $db/stap.cert $rundb} err]} {
 }
 
 catch {exec rm -rf $work}
-unset env(SYSTEMTAP_DIR)
+if {[info exists old_systemtap_dir]} {
+    set env(SYSTEMTAP_DIR) $old_systemtap_dir
+} else {
+    unset env(SYSTEMTAP_DIR)
+}
 unset env(SYSTEMTAP_SIGN_KEY_TYPE)

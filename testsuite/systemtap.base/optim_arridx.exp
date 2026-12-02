@@ -76,8 +76,15 @@ printf("elide_global_b=%#x\\n", __global_elide_global_b);
 }
 
 # avoid propagating PR17301
-set origdir $env(SYSTEMTAP_DIR)
+set had_systemtap_dir [info exists env(SYSTEMTAP_DIR)]
+if {$had_systemtap_dir} {
+    set origdir $env(SYSTEMTAP_DIR)
+}
 set env(SYSTEMTAP_DIR) /dev/null
 stap_run_exact $test $srcdir/$subdir/$test.stp -p2 -v 2>/dev/null
-set env(SYSTEMTAP_DIR) $origdir
+if {$had_systemtap_dir} {
+    set env(SYSTEMTAP_DIR) $origdir
+} else {
+    unset env(SYSTEMTAP_DIR)
+}
 
