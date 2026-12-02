@@ -1,4 +1,5 @@
 set test "tls"
+if {![installtest_p]} { untested "$test"; return }
 set stap_path $env(SYSTEMTAP_PATH)/stap
 
 # exp_internal 1
