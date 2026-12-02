@@ -84,6 +84,7 @@ probe begin {
   i=3; test ("*=", i%=2, 1) test ("after %=", i, 1)
   i=0xf; test (">>=", i>>=1, 7) test ("after >>=", i, 7)
   i=0xf0; test (">>>=", i>>>=4, 15) test ("after >>>=", i, 15)
+  test (">>> const", 0xf0 >>> 4, 15)
   i=0xf; test ("<<=", i<<=1, 30) test ("after <<=", i, 30)
   i=0xf; test ("&=", i&=1, 1) test ("after &=", i, 1)
   i=0xf; test ("^=", i^=1, 14) test ("after ^=", i, 14)

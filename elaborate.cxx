@@ -5049,6 +5049,9 @@ const_folder::visit_binary_expression (binary_expression* e)
         value = left->value ^ right->value;
       else if (e->op == ">>")
         value = left->value >> max(min(right->value, (int64_t)64), (int64_t)0);
+      else if (e->op == ">>>")
+        value = (int64_t)((uint64_t)left->value
+                          >> max(min(right->value, (int64_t)64), (int64_t)0));
       else if (e->op == "<<")
         value = left->value << max(min(right->value, (int64_t)64), (int64_t)0);
       else if (e->op == "/")
