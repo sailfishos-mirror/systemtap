@@ -4111,6 +4111,90 @@ printf_arg_type (value *arg, const print_format::format_component &c)
     }
 }
 
+// Rewrite a printf-style format string so that conversions which
+// consume a numeric (64-bit) argument carry the libc "ll" length
+// modifier.  SystemTap's printf always reads such arguments as 64-bit,
+// whereas libc's fprintf/snprintf default to 32-bit int, which would
+// silently truncate values passed through stapbpf.  Unknown or
+// non-numeric conversions are passed through unchanged.
+static std::string
+bpf_format_string (const std::string& format)
+{
+  std::string out;
+  size_t n = format.size ();
+
+  for (size_t i = 0; i < n; )
+    {
+      if (format[i] != '%')
+        {
+          out += format[i++];
+          continue;
+        }
+      if (i + 1 < n && format[i+1] == '%')
+        {
+          out += "%%";
+          i += 2;
+          continue;
+        }
+
+      size_t start = ++i; // just past the '%'
+
+      // flags
+      while (i < n && (format[i] == '0' || format[i] == '+'
+                       || format[i] == '-' || format[i] == ' '
+                       || format[i] == '#'))
+        ++i;
+
+      // width
+      if (i < n && format[i] == '*')
+        ++i;
+      else
+        while (i < n && format[i] >= '0' && format[i] <= '9')
+          ++i;
+
+      // precision
+      if (i < n && format[i] == '.')
+        {
+          ++i;
+          if (i < n && format[i] == '*')
+            ++i;
+          else
+            while (i < n && format[i] >= '0' && format[i] <= '9')
+              ++i;
+        }
+
+      size_t prefix_end = i;
+
+      // length modifier(s)
+      while (i < n && (format[i] == 'l' || format[i] == 'h'
+                       || format[i] == 'j' || format[i] == 'z'
+                       || format[i] == 't' || format[i] == 'L'))
+        ++i;
+      size_t length_end = i;
+
+      if (i >= n) // trailing incomplete conversion; copy verbatim
+        {
+          out.append (format, start - 1, std::string::npos);
+          break;
+        }
+
+      char conv = format[i++];
+      out += '%';
+      out.append (format, start, prefix_end - start);
+      switch (conv)
+        {
+        case 'd': case 'i': case 'o': case 'u': case 'x': case 'X':
+          out += "ll";
+          break;
+        default:
+          out.append (format, prefix_end, length_end - prefix_end);
+          break;
+        }
+      out += conv;
+    }
+  return out;
+}
+
 value *
 bpf_unparser::emit_print_format (const std::string& format,
                                  const std::vector<value *>& actual,
@@ -4118,6 +4202,12 @@ bpf_unparser::emit_print_format (const std::string& format,
                                  const token *tok)
 {
   size_t nargs = actual.size();
+
+  // SystemTap printf semantics treat numeric conversions as consuming
+  // a 64-bit value, while the libc fprintf/snprintf calls made by
+  // stapbpf would default to a 32-bit int.  Rewrite the format string
+  // so those conversions carry an explicit "ll" length modifier.
+  std::string libc_format = bpf_format_string (format);
 
   if (!print_to_stream)
     {
@@ -4133,9 +4223,9 @@ bpf_unparser::emit_print_format (const std::string& format,
                                  actual.size(), actual.size()), tok);
 
       // Emit an ordinary function call to sprintf.
-      size_t format_bytes = format.size() + 1;
+      size_t format_bytes = libc_format.size() + 1;
       this_prog.mk_mov(this_ins, this_prog.lookup_reg(BPF_REG_1),
-                       this_prog.new_str(format, true /*format_str*/));
+                       this_prog.new_str(libc_format, true /*format_str*/));
       emit_mov(this_prog.lookup_reg(BPF_REG_2), this_prog.new_imm(format_bytes));
       for (size_t i = 0; i < nargs; ++i)
         emit_mov(this_prog.lookup_reg(BPF_REG_3 + i), actual[i]);
@@ -4164,7 +4254,7 @@ bpf_unparser::emit_print_format (const std::string& format,
     }
 
   emit_transport_msg(globals::STP_PRINTF_START, this_prog.new_imm(nargs), pe_long);
-  emit_transport_msg(globals::STP_PRINTF_FORMAT, this_prog.new_str(format, true /*format_str*/));
+  emit_transport_msg(globals::STP_PRINTF_FORMAT, this_prog.new_str(libc_format, true /*format_str*/));
   for (size_t i = 0; i < nargs; ++i)
     emit_transport_msg(printf_arg_type(actual[i], components[i]), actual[i]);
   emit_transport_msg(globals::STP_PRINTF_END);

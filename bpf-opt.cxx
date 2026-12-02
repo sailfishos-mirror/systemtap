@@ -137,9 +137,22 @@ fixup_operands(program &p)
 	      p.mk_mov(ins, n, s1);
 	      j->src1 = s1 = n;
 
-        // Since the content is in the src register, we need
-        // to use BPF_STX instead of BPF_ST
-        j->code = BPF_STX | BPF_MEM | BPF_W; 
+	      // Now that the content is in the src register, make sure
+	      // the instruction actually uses a register source, and
+	      // preserve the store width for ST -> STX conversions.
+	      switch (BPF_CLASS (j->code))
+		{
+		case BPF_ST:
+		  j->code = BPF_STX | BPF_MEM | BPF_SIZE (j->code);
+		  break;
+		case BPF_ALU:
+		case BPF_ALU64:
+		case BPF_JMP:
+		  j->code |= BPF_X;
+		  break;
+		default:
+		  break;
+		} 
 	    } 
 
 	  if (value *s0 = j->src0)

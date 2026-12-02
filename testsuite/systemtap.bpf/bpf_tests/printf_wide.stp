@@ -1,0 +1,18 @@
+// stapbpf printf of 64-bit values, including large literals and
+// arithmetic that produces values wider than 32 bits.
+
+global x
+
+probe begin {
+  printf("BEGIN")
+  x = 0x123456789
+  y = 1
+  y = y << 32
+  y += 0x23456789
+  printf("%d %x %u %o %d", x, x, x, x, y)
+  exit()
+}
+
+probe end {
+  printf("END\n")
+}

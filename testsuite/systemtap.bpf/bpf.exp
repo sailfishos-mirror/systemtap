@@ -30,6 +30,7 @@ if { "$::tcl_platform(machine)" == "s390x" } {
 # (those assume HZ==100 and exact tick counts → chronic nonbpf FAILs).
 set bpf_tests_smoke {
     printf.stp
+    printf_wide.stp
     sprintf.stp
     string1.stp
     array.stp
@@ -161,6 +162,7 @@ proc get_output_str { test } {
     global res
     switch -glob $test {
         printf.stp { set res [string repeat "abcd123456" 3] }
+        printf_wide.stp { set res {4886718345 123456789 4886718345 44321263611 4886718345} }
         sprintf.stp { set res [string repeat "0123456789" 2] }
         string1.stp { set res {begin\[str0str1str2str3\]probe\[str0str1str2str3\]end\[str0str1str2str3\]} }
         string*.stp { set res {probe0\[str0str1str2str3\]probe1\[str0str1str2str3\]end\[str0str1str2str3\]} }

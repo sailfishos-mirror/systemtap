@@ -1,5 +1,10 @@
 * What's new in version 5.7, PRERELEASE
 
+- The stapbpf runtime now handles 64-bit values correctly: printf and
+  sprintf numeric conversions such as %d no longer truncate to 32
+  bits, and large immediate operands in arithmetic, comparisons, and
+  assignments are no longer truncated or mishandled.
+
 - New script language assignment operators &&= and ||= complete the
   family of C-style compound assignments, and >>>= joins the existing
   >>> shift.  Note that, as with the other compound assignments, the
