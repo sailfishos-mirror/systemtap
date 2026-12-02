@@ -11,6 +11,11 @@ probe process.function("sub")
 {
   printf("$foo->bar: %d\n", $foo->bar);
   printf("@var(\"foo\")->bar: %d\n", @var("foo")->bar);
+  /* BZ20389: '.' is accepted for context-variable member access */
+  printf("$foo.bar: %d\n", $foo.bar);
+  printf("$foo.nest.baz: %d\n", $foo.nest.baz);
+  printf("$foo->nest.baz: %d\n", $foo->nest.baz);
+  printf("@var(\"foo\").bar: %d\n", @var("foo").bar);
 }
 
 /* NB: can't just use syscall.utimes, because with HAVE_SYSCALL_WRAPPERS the

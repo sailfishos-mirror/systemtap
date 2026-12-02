@@ -1,5 +1,10 @@
 * What's new in version 5.7, PRERELEASE
 
+- Context-variable member access now accepts "." as well as "->"
+  (BZ20389), so $foo.bar and $foo->bar->baz work as expected, including
+  struct-valued intermediate members.  To concatenate a context variable
+  as a string, use $$foo or user_string($foo)/kernel_string($foo).
+
 - The stapbpf runtime now handles 64-bit values correctly: printf and
   sprintf numeric conversions such as %d no longer truncate to 32
   bits, and large immediate operands in arithmetic, comparisons, and

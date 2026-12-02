@@ -3,11 +3,15 @@
 struct foo
 {
   int bar;
+  struct
+  {
+    int baz;
+  } nest;
 };
 
 static struct foo foo;
 
-void sub(const char *file)
+__attribute__((noinline)) void sub(const char *file)
 {
   struct timeval times[2];
   times[0].tv_sec = 1;
@@ -22,8 +26,10 @@ int
 main (int argc, char **argv)
 {
   foo.bar = 41 + argc; /* 42 */
+  foo.nest.baz = 43;
   /* Prevent GCC 14/15 from delaying or optimizing away the memory write */
   asm volatile ("" : : "m" (foo.bar));
+  asm volatile ("" : : "m" (foo.nest.baz));
   sub(argv[0]);
   return 0;
 }

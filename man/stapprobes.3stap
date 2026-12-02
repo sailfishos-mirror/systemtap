@@ -658,13 +658,14 @@ even if the variable is static (so the name is not unique without the CU name).
 .TP
 $var\->field traversal via a structure's or a pointer's field.  This
 generalized indirection operator may be repeated to follow more
-levels.  Note that the
+levels.  For convenience,
 .IR .
-operator is not used for plain structure
-members, only 
+is also accepted as an alternative to
 .IR \->
-for both purposes.  (This is because "." is reserved for string
-concatenation.) Also note that for direct dereferencing of $var
+for context variables.  To use a context variable as a string
+concatenation operand, pretty-print it (e.g. \fI$$foo\fR) or convert it
+with \fIuser_string\fR($foo) or \fIkernel_string\fR($foo).
+Also note that for direct dereferencing of $var
 pointer {kernel,user}_{char,int,...}($var) should be used. (Refer to
 stapfuncs(5) for more details.)
 .TP

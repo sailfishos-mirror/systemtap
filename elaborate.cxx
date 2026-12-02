@@ -3989,13 +3989,7 @@ struct assignment_symbol_fetcher
 
   void throwone (const token* t)
   {
-    if (t->type == tok_operator && t->content == ".")
-      // guess someone misused . in $foo->bar.baz expression
-      // XXX why are we only checking this in lvalues?
-      throw SEMANTIC_ERROR (_("Expecting lvalue for assignment, try -> instead"),
-                            assignment_t, t);
-    else
-      throw SEMANTIC_ERROR (_("Expecting lvalue for assignment"), assignment_t, t);
+    throw SEMANTIC_ERROR (_("Expecting lvalue for assignment"), assignment_t, t);
   }
 };
 

@@ -4483,7 +4483,19 @@ parser::parse_target_symbol_components (target_symbol* e)
 
   while (!pprint)
     {
-      if (peek_op ("->"))
+      // BZ20389: accept "." as well as "->" for member access, for
+      // context variables and autocasts alike.  A plain context
+      // variable is numeric-like, so "$foo . expr" was never a useful
+      // string concatenation; use $$foo, user_string($foo), or
+      // kernel_string($foo) for that.
+      if (peek_op ("->")
+          || (peek_op (".")
+              && input.has_version("5.7")
+              // string-valued context variables: trailing-$ pretty
+              // forms and the $$-prefixed special variables
+              && !e->check_pretty_print ()
+              && !(e->name.size() >= 2 && e->name[0] == '$'
+                   && e->name[1] == '$')))
         {
           const token* t = next();
           interned_string member;

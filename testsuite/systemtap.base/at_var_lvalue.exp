@@ -3,7 +3,7 @@ set testpath "$srcdir/$subdir"
 set exefile "[pwd]/$test"
 
 # Test that @var("var") can be used as an lvalue in guru mode.
-set ::result_string {0: @var("foo")->bar: 41
+set ::result_string {0: @var("foo").bar: 41
 0: @var("foo@at_var_lvalue.c")->bar: 40
 1: @var("foo@at_var_lvalue.c", @1)->bar: 37
 2: @var("foo@at_var_lvalue.c", @1)->bar: 34}

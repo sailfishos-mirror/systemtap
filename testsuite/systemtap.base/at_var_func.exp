@@ -12,8 +12,8 @@ set staprun_path $env(SYSTEMTAP_PATH)/staprun
 set ::result_string {@var("foo", @1)->bar: 42
 @var("foo@at_var.c", @1)->bar: 42
 @var("foo@at_var.c", @2)->bar: 42
-@var("foo", @1)$: {.bar=42}
-@var("foo", @1)$$: {.bar=42}
+@var("foo", @1)$: {.bar=42, .nest={...}}
+@var("foo", @1)$$: {.bar=42, .nest={.baz=43}}
 @defined(@var("foo", "badmodle")->bar): NO
 @defined(@var("foo", @3)->bar): NO
 @defined(@var("foo@blah.c", @1)->bar): NO

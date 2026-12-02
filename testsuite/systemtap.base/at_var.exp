@@ -10,6 +10,10 @@ user_string($argv[0]): ./at_var
 user_string(@var("argv")[0]): ./at_var
 $foo->bar: 42
 @var("foo")->bar: 42
+$foo.bar: 42
+$foo.nest.baz: 43
+$foo->nest.baz: 43
+@var("foo").bar: 42
 }
 
 set result_string2 {$times$$: {.tv_sec=1, .tv_nsec=2000}
