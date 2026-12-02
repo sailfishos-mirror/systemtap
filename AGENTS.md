@@ -165,22 +165,30 @@ explicit env var (e.g. `STAP_DWARF_TIMING`). Do not print “just for `-v`”
 
 ### Field access (`->` vs `.`)
 
-In stap script (not C embedded in `%{ ... %}`), **`->` is polymorphic**:
-use it for both struct-pointer member access and struct-value member
-access. Do **not** use C-style `.` for fields.
+In stap script (not C embedded in `%{ ... %}`), **`->` is polymorphic** and
+remains the preferred spelling: use it for both struct-pointer member access
+and struct-value member access.
 
-**`.` is for string concatenation only**, e.g. `"foo" . "bar"`.
+Since `--compatible=5.7`, `.` is also accepted for member access on context
+variables and autocasts, so `$foo.bar`, `$foo->bar.baz`, and
+`mm->rss_stat[member].count` all resolve as members. Do not rely on this in
+scripts that may still be parsed with an older `--compatible` level.
 
-Wrong (`.count` may parse as a local identifier, not a member):
+`.` remains the string concatenation operator for ordinary expressions, e.g.
+`"foo" . "bar"`. Plain context variables are numeric-like, so use `$$foo` or
+`user_string($foo)` / `kernel_string($foo)` when you need a string operand.
+
+Both spellings now work for context-variable expressions:
 
 ```stp
-val = mm->rss_stat[member].count
+val = $mm->rss_stat[member].count
+val = $mm->rss_stat[member]->count
 ```
 
-Right:
+If the base expression lacks usable DWARF type details, use an explicit cast:
 
 ```stp
-val = @cast(&mm->rss_stat[member], "percpu_counter", "kernel")->count
+val = @cast(&$mm->rss_stat[member], "percpu_counter", "kernel")->count
 ```
 
 ### `--compatible` gating for new language features

@@ -190,6 +190,8 @@ Writing handlers, in the order the translator complains:
 - Dereference `@cast(...)` inline (`@cast(addr, "type", "kernel")->flags`).
   Assigning the `@cast` result to a local first can trip
   `'struct ...' is being accessed instead of a member such as '->field'`.
+  Member access may also be spelled `.` at `--compatible=5.7` and later, but
+  `->` remains clearer and works at older compatibility levels.
 - Recompute the address expression at each use rather than caching it in a
   local; handlers run atomically and these expressions are cheap.
 - Check whether the running kernel already carries the upstream commit
