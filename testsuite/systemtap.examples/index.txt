@@ -2184,6 +2184,19 @@ keywords: security guru
   only
 
 
+security-band-aids/cve-2026-99362.stp - cve-2026-99362 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only. NFS2ROOT (CVE-2026-99362, CVSS 9.8): pre-auth heap overflow in
+  the in-kernel NFSv4.1/4.2 server when ca_maxresponsesize_cached is
+  negotiated down to NFSD_MIN_HDR_SEQ_SZ and the reply cache slot is
+  zero-length. Drops the reply-cache entry that would not fit instead
+  of copying it. Stopgap until a fixed kernel is installed (first fixed
+  6.12.117, 6.18.61, 7.3.2, 7.4-rc1; RHEL kernel-6.12.0-264.22.1.el10_3
+  and backports).
+
+
 security-band-aids/cve-2026-99999.stp - cve-2026-99999 security band-aid
 keywords: security guru
 
