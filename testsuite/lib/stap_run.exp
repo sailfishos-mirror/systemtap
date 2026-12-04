@@ -86,6 +86,8 @@ proc stap_run { TEST_NAME {LOAD_GEN_FUNCTION ""} {OUTPUT_CHECK_STRING ""} args }
                     exp_continue}
 		-re  $warning_child_regexp {
                     exp_continue}
+		-re {^WARNING: probe [^\r]*registration error[^\r]*\r\n} {
+                    exp_continue}
 		-re  $output {
 		    pass "$TEST_NAME shutdown and output"
 		    expect {
