@@ -481,9 +481,6 @@ compile_pass (systemtap_session& s)
 		  "STAPCONF_ASM_SYSCALL_H", NULL);
   output_autoconf(s, o, cs, "autoconf-syscall_get_args_3args.c",
 		  "STAPCONF_SYSCALL_GET_ARGS_3ARGS", NULL);
-  output_autoconf(s, o, cs, "autoconf-ring_buffer-flags.c", "STAPCONF_RING_BUFFER_FLAGS", NULL);
-  output_autoconf(s, o, cs, "autoconf-ring_buffer_lost_events.c", "STAPCONF_RING_BUFFER_LOST_EVENTS", NULL);
-  output_autoconf(s, o, cs, "autoconf-ring_buffer_read_prepare.c", "STAPCONF_RING_BUFFER_READ_PREPARE", NULL);
   output_exportconf(s, o2, "kallsyms_on_each_symbol", "STAPCONF_KALLSYMS_ON_EACH_SYMBOL_EXPORTED");
 
   output_autoconf(s, o, cs, "autoconf-walk-stack.c", "STAPCONF_WALK_STACK", NULL);
