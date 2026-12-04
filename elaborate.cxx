@@ -2324,6 +2324,19 @@ semantic_pass_symbols (systemtap_session& s)
 }
 
 
+// Is this variable declared in one of the tapset library files?  Such
+// globals are not included in automatic probe-end value display.
+static bool
+is_tapset_global (systemtap_session& s, vardecl* var)
+{
+  for (unsigned i=0; i < s.library_files.size(); i++)
+    for (unsigned j=0; j < s.library_files[i]->globals.size(); j++)
+      if (var == s.library_files[i]->globals[j])
+        return true;
+  return false;
+}
+
+
 // Keep unread global variables for probe end value display.
 void add_global_var_display (systemtap_session& s)
 {
@@ -2364,16 +2377,7 @@ void add_global_var_display (systemtap_session& s)
       if (l->synthetic)
         continue;
 
-      bool tapset_global = false;
-      for (size_t m=0; m < s.library_files.size(); m++)
-	{
-	  for (size_t n=0; n < s.library_files[m]->globals.size(); n++)
-	    {
-	      if (l->name == s.library_files[m]->globals[n]->name)
-		{tapset_global = true; break;}
-	    }
-	}
-      if (tapset_global)
+      if (is_tapset_global (s, l))
 	continue;
 
       stringstream code;
@@ -4016,12 +4020,13 @@ dead_assignment_remover::visit_assignment (assignment* e)
       if (vut.read.find(leftvar) == vut.read.end()) // var never read?
         {
           // NB: Not so fast!  The left side could be an array whose
-          // index expressions may have side-effects.  This would be
-          // OK if we could replace the array assignment with a
-          // statement-expression containing all the index expressions
-          // and the rvalue... but we can't.
+          // index expressions may have side-effects.  Retain those by
+          // replacing "array[idx] = rval" with the comma expression
+          // "(idx, rval)".  This matches translation's LHS-before-RHS
+          // evaluation order.
 	  // Another possibility is that we have an unread global variable
-	  // which are kept for probe end value display.
+	  // which is kept for probe end value display.  Tapset globals are
+	  // not displayed that way, so write-only ones can be elided (PR17246).
 
 	  bool is_global = false;
 	  vector<vardecl*>::iterator it;
@@ -4032,9 +4037,13 @@ dead_assignment_remover::visit_assignment (assignment* e)
 		break;
 	      }
 
+          bool keep_for_display = is_global && !is_tapset_global (session, leftvar);
+          arrayindex* ai = dynamic_cast<arrayindex*> (e->left);
+
           varuse_collecting_visitor lvut(session);
           e->left->visit (& lvut);
-          if (lvut.side_effect_free () && !is_global // XXX: use _wrt() once we track focal_vars
+          if ((ai || lvut.side_effect_free ()) // array index effects are retained below
+              && !keep_for_display // XXX: use _wrt() once we track focal_vars
               && !leftvar->synthetic) // don't elide assignment to synthetic $context variables
             {
               /* PR 1119: NB: This is not necessary here.  A write-only
@@ -4046,7 +4055,18 @@ dead_assignment_remover::visit_assignment (assignment* e)
               if (!e->left->tok->location.file->synthetic && session.is_user_file(e->left->tok->location.file->name))
                 session.print_warning(_F("Eliding assignment to '%s'",
                                          leftvar->unmangled_name.to_string().c_str()), e->tok);
-              provide (e->right); // goodbye assignment*
+              expression* replacement = e->right;
+              if (ai)
+                for (unsigned i = ai->indexes.size(); i-- > 0; )
+                  if (ai->indexes[i])
+                    {
+                      compound_expression* ce = new compound_expression;
+                      ce->tok = ai->indexes[i]->tok ? ai->indexes[i]->tok : e->tok;
+                      ce->left = ai->indexes[i];
+                      ce->right = replacement;
+                      replacement = ce;
+                    }
+              provide (replacement); // goodbye assignment*
               relaxed_p = false;
               return;
             }
@@ -4097,7 +4117,11 @@ void semantic_pass_opt3 (systemtap_session& s, bool& relaxed_p)
   // variables that opt2 removed.
   varuse_collecting_visitor vut(s);
   for (unsigned i=0; i<s.probes.size(); i++)
-    s.probes[i]->body->visit (& vut); // includes reachable functions too
+    {
+      s.probes[i]->body->visit (& vut); // includes reachable functions too
+      if (s.probes[i]->sole_location()->condition)
+        s.probes[i]->sole_location()->condition->visit (& vut);
+    }
 
   dead_assignment_remover dar (s, relaxed_p, vut);
   // This instance may be reused for multiple probe/function body trims.
@@ -4107,9 +4131,10 @@ void semantic_pass_opt3 (systemtap_session& s, bool& relaxed_p)
   for (map<string,functiondecl*>::iterator it = s.functions.begin();
        it != s.functions.end(); it++)
     dar.replace (it->second->body);
-  // The rewrite operation is performed within the visitor.
-
-  // XXX: we could also zap write-only globals here
+  // The rewrite operation is performed within the visitor.  Write-only
+  // tapset globals have now lost their last assignments, so the next
+  // opt2 iteration will remove their declarations.  Write-only user
+  // globals stay for add_global_var_display().
 }
 
 
@@ -5274,7 +5299,6 @@ const_folder::visit_compound_expression (compound_expression* e)
   replace(e->right, false);
 
   // If the LHS is pure, we can eliminate it.
-  // ??? This is unlikely, given how these are created in loc2stap.cxx.
   if (e->left)
     {
       varuse_collecting_visitor vu(session);
@@ -6673,6 +6697,9 @@ void semantic_pass_opt8(systemtap_session& s)
           combined->statements.push_back(error_if);
 
           probes[batch_start]->body = combined;
+          // It may have been marked empty by an earlier optimization pass,
+          // but the bodies merged in above can make it non-empty again.
+          s.empty_probes.erase(probes[batch_start]);
 
           // Mark other probes in this batch for removal
           for (size_t i = batch_start + 1; i < batch_end; ++i)
@@ -6797,7 +6824,8 @@ semantic_pass_optimize1 (systemtap_session& s)
       else if (s.unoptimized || s.dump_mode)
         p->join_group(s);
       else if (!s.timing && // PR10070
-               !(p->base->tok->location.file->synthetic)) // don't warn for synthetic probes   
+               !(p->base->tok->location.file->synthetic) && // don't warn for synthetic probes
+               s.is_user_file(p->base->tok->location.file->name)) // nor for tapsets
         s.print_warning(_F("Probe '%s' has been elided", 
                            ((string) p->locations[0]->components[0]->functor).c_str()), p->tok);
     }
@@ -7300,12 +7328,19 @@ typeresolution_info::visit_regex_query (regex_query *e)
 void
 typeresolution_info::visit_compound_expression (compound_expression* e)
 {
-  // Incoming type inference applies to the RHS.
+  // Incoming type inference applies to the RHS.  The value (and type) of
+  // a comma expression is that of its RHS.
   e->right->visit(this);
+  if (e->type == pe_unknown && e->right->type != pe_unknown)
+    {
+      e->type = e->right->type;
+      resolved (e->tok, e->type);
+    }
 
   // No incoming data for the LHS.
   t = pe_unknown;
   e->left->visit(this);
+  t = e->type;
 }
 
 

@@ -1,0 +1,13 @@
+@__private30 global writeonly_global
+@__private30 global writeonly_arr
+
+# Same public name as a global in the test script, but this definition is
+# not pulled in.  It must not confuse the elision of the script's global.
+global user_writeonly
+
+function writeonly_set() { writeonly_global = 1 }
+function writeonly_index(i) { writeonly_arr[i++] = 42; return i }
+function writeonly_order() { i = 0; writeonly_arr[i++] = (i = 5); return i }
+function writeonly_nested() { i = 0; x = (writeonly_arr[i++] = 7); return x*10+i }
+
+probe begin { writeonly_global = 2 }

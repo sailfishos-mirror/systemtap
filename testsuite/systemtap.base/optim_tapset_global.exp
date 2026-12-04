@@ -1,0 +1,40 @@
+# PR17246: write-only globals declared in tapsets should be elided,
+# while write-only globals declared by the user are kept for probe-end
+# value display.  Array index and rvalue side effects must survive.
+
+set test "optim_tapset_global"
+set saw_user 0
+set saw_tapset 0
+set saw_arr 0
+
+spawn stap -p2 -v -I$srcdir/$subdir/tapset $srcdir/$subdir/$test.stp
+expect {
+    -re {user_writeonly:long} { incr saw_user; exp_continue }
+    -re {writeonly_global:long} { incr saw_tapset; exp_continue }
+    -re {writeonly_arr:long} { incr saw_arr; exp_continue }
+    timeout { fail "$test (timeout)" }
+    eof { }
+}
+catch { close }
+catch { wait }
+
+# The compile-only part is enough for make check.  Run the script too when
+# the install tree and root privileges are available.
+set runtime_ok 1
+if {[installtest_p]} {
+    set runtime_ok 0
+    spawn stap -I$srcdir/$subdir/tapset $srcdir/$subdir/$test.stp
+    expect {
+        -re {i=1 order=5 nested=71} { incr runtime_ok; exp_continue }
+        timeout { fail "$test (runtime timeout)" }
+        eof { }
+    }
+    catch { close }
+    catch { wait }
+}
+
+if {$saw_user > 0 && $saw_tapset == 0 && $saw_arr == 0 && $runtime_ok > 0} {
+    pass $test
+} else {
+    fail "$test (user=$saw_user, tapset=$saw_tapset, arr=$saw_arr, runtime=$runtime_ok)"
+}

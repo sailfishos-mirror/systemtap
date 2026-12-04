@@ -4,10 +4,11 @@
 # user's spec, not any auxiliary probes in the tapsets.
 #
 # There happens to be a begin(-1001) initialization probe in socket.stp,
-# but a `stap -l socket.send` shouldn't list that
+# but a `stap -l socket.send` shouldn't list that.  Refer to one of the
+# globals it initializes so that optimization doesn't elide the probe.
 
 # First sanity check that the begin(-1001) probe is still present:
-if ! stap -p2 -e 'probe socket.send { next }' | grep -q ^begin; then
+if ! stap -p2 -e 'probe socket.send { println(sock_prot_num2str(6)) }' | grep -q ^begin; then
   exit 2
 fi
 

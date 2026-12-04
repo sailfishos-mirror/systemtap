@@ -1,0 +1,9 @@
+global user_writeonly
+probe begin
+{
+  writeonly_set();
+  user_writeonly = 1;
+  printf("i=%d order=%d nested=%d\n",
+         writeonly_index(0), writeonly_order(), writeonly_nested());
+  exit();
+}
