@@ -429,7 +429,9 @@ std::ostream& operator << (std::ostream& o, const target_symbol::component& c);
 struct cast_op: public target_symbol
 {
   expression *operand;
+  expression *type_operand; // for @cast_typeof: type source, not evaluated
   interned_string type_name, module;
+  cast_op (): operand (0), type_operand (0) {}
   void print (std::ostream& o) const;
   void visit (visitor* u);
 };
@@ -454,6 +456,14 @@ struct atvar_op: public target_symbol
 struct defined_op: public expression
 {
   expression *operand;
+  void print (std::ostream& o) const;
+  void visit (visitor* u);
+};
+
+struct array_length_op: public expression
+{
+  expression *operand;
+  array_length_op (): operand (0) {}
   void print (std::ostream& o) const;
   void visit (visitor* u);
 };
@@ -1062,6 +1072,7 @@ struct visitor
   virtual void visit_autocast_op (autocast_op* e) = 0;
   virtual void visit_atvar_op (atvar_op* e) = 0;
   virtual void visit_defined_op (defined_op* e) = 0;
+  virtual void visit_array_length_op (array_length_op* e) = 0;
   virtual void visit_probewrite_op(probewrite_op* e) = 0;
   virtual void visit_entry_op (entry_op* e) = 0;
   virtual void visit_perf_op (perf_op* e) = 0;
@@ -1118,6 +1129,7 @@ struct nop_visitor: public visitor
   virtual void visit_autocast_op (autocast_op*) {};
   virtual void visit_atvar_op (atvar_op*) {};
   virtual void visit_defined_op (defined_op*) {};
+  virtual void visit_array_length_op (array_length_op*) {};
   virtual void visit_probewrite_op(probewrite_op*) {};
   virtual void visit_entry_op (entry_op*) {};
   virtual void visit_perf_op (perf_op*) {};
@@ -1174,6 +1186,7 @@ struct traversing_visitor: public visitor
   void visit_autocast_op (autocast_op* e);
   void visit_atvar_op (atvar_op* e);
   void visit_defined_op (defined_op* e);
+  void visit_array_length_op (array_length_op* e);
   void visit_probewrite_op(probewrite_op* e);
   void visit_entry_op (entry_op* e);
   void visit_perf_op (perf_op* e);
@@ -1217,6 +1230,7 @@ struct expression_visitor: public traversing_visitor
   void visit_autocast_op (autocast_op* e);
   void visit_atvar_op (atvar_op* e);
   void visit_defined_op (defined_op* e);
+  void visit_array_length_op (array_length_op* e);
   void visit_entry_op (entry_op* e);
   void visit_perf_op (perf_op* e);
   void visit_enum_op (enum_op* e);
@@ -1281,6 +1295,7 @@ struct varuse_collecting_visitor: public functioncall_traversing_visitor
   void visit_autocast_op (autocast_op* e);
   void visit_atvar_op (atvar_op *e);
   void visit_defined_op (defined_op* e);
+  void visit_array_length_op (array_length_op* e);
   void visit_entry_op (entry_op* e);
   void visit_perf_op (perf_op* e);
   void visit_enum_op (enum_op* e);
@@ -1367,6 +1382,7 @@ struct throwing_visitor: public visitor
   void visit_autocast_op (autocast_op* e);
   void visit_atvar_op (atvar_op* e);
   void visit_defined_op (defined_op* e);
+  void visit_array_length_op (array_length_op* e);
   void visit_probewrite_op(probewrite_op* e);
   void visit_entry_op (entry_op* e);
   void visit_perf_op (perf_op* e);
@@ -1491,6 +1507,7 @@ struct update_visitor: public visitor
   virtual void visit_autocast_op (autocast_op* e);
   virtual void visit_atvar_op (atvar_op* e);
   virtual void visit_defined_op (defined_op* e);
+  virtual void visit_array_length_op (array_length_op* e);
   virtual void visit_probewrite_op(probewrite_op* e);
   virtual void visit_entry_op (entry_op* e);
   virtual void visit_perf_op (perf_op* e);
@@ -1562,6 +1579,7 @@ struct deep_copy_visitor: public update_visitor
   virtual void visit_autocast_op (autocast_op* e);
   virtual void visit_atvar_op (atvar_op* e);
   virtual void visit_defined_op (defined_op* e);
+  virtual void visit_array_length_op (array_length_op* e);
   virtual void visit_entry_op (entry_op* e);
   virtual void visit_perf_op (perf_op* e);
   virtual void visit_enum_op (enum_op* e);

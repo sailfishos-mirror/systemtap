@@ -586,9 +586,14 @@ void cast_op::print (ostream& o) const
   if (addressof)
     o << "&";
   o << name << '(' << *operand;
-  o << ", " << lex_cast_qstring (type_name);
-  if (module.length() > 0)
-    o << ", " << lex_cast_qstring (module);
+  if (type_operand)
+    o << ", " << *type_operand;
+  else
+    {
+      o << ", " << lex_cast_qstring (type_name);
+      if (module.length() > 0)
+        o << ", " << lex_cast_qstring (module);
+    }
   o << ')';
   for (unsigned i = 0; i < components.size(); ++i)
     o << components[i];
@@ -608,6 +613,12 @@ void autocast_op::print (ostream& o) const
 void defined_op::print (ostream& o) const
 {
   o << "@defined(" << *operand << ")";
+}
+
+
+void array_length_op::print (ostream& o) const
+{
+  o << "@array_length(" << *operand << ")";
 }
 
 
@@ -1869,6 +1880,13 @@ defined_op::visit (visitor* u)
 
 
 void
+array_length_op::visit (visitor* u)
+{
+  u->visit_array_length_op(this);
+}
+
+
+void
 probewrite_op::visit (visitor* u)
 {
   u->visit_probewrite_op(this);
@@ -2246,6 +2264,8 @@ void
 traversing_visitor::visit_cast_op (cast_op* e)
 {
   e->operand->visit (this);
+  if (e->type_operand)
+    e->type_operand->visit (this);
   e->visit_components (this);
 }
 
@@ -2264,6 +2284,13 @@ traversing_visitor::visit_atvar_op (atvar_op* e)
 
 void
 traversing_visitor::visit_defined_op (defined_op* e)
+{
+  e->operand->visit (this);
+}
+
+
+void
+traversing_visitor::visit_array_length_op (array_length_op* e)
 {
   e->operand->visit (this);
 }
@@ -2550,6 +2577,14 @@ void
 expression_visitor::visit_defined_op (defined_op* e)
 {
   traversing_visitor::visit_defined_op (e);
+  visit_expression (e);
+}
+
+
+void
+expression_visitor::visit_array_length_op (array_length_op* e)
+{
+  traversing_visitor::visit_array_length_op (e);
   visit_expression (e);
 }
 
@@ -2960,6 +2995,13 @@ varuse_collecting_visitor::visit_defined_op (defined_op *e)
 {
   // XXX
   functioncall_traversing_visitor::visit_defined_op (e);
+}
+
+
+void
+varuse_collecting_visitor::visit_array_length_op (array_length_op *e)
+{
+  functioncall_traversing_visitor::visit_array_length_op (e);
 }
 
 void
@@ -3491,6 +3533,13 @@ throwing_visitor::visit_defined_op (defined_op* e)
   throwone (e->tok);
 }
 
+
+void
+throwing_visitor::visit_array_length_op (array_length_op* e)
+{
+  throwone (e->tok);
+}
+
 void
 throwing_visitor::visit_probewrite_op(probewrite_op* e)
 {
@@ -3815,6 +3864,8 @@ void
 update_visitor::visit_cast_op (cast_op* e)
 {
   replace (e->operand);
+  if (e->type_operand)
+    replace (e->type_operand);
   e->visit_components (this);
   provide (e);
 }
@@ -3836,6 +3887,14 @@ update_visitor::visit_atvar_op (atvar_op* e)
 
 void
 update_visitor::visit_defined_op (defined_op* e)
+{
+  replace (e->operand);
+  provide (e);
+}
+
+
+void
+update_visitor::visit_array_length_op (array_length_op* e)
 {
   replace (e->operand);
   provide (e);
@@ -4154,6 +4213,13 @@ void
 deep_copy_visitor::visit_defined_op (defined_op* e)
 {
   update_visitor::visit_defined_op(new defined_op(*e));
+}
+
+
+void
+deep_copy_visitor::visit_array_length_op (array_length_op* e)
+{
+  update_visitor::visit_array_length_op(new array_length_op(*e));
 }
 
 void

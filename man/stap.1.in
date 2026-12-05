@@ -1983,6 +1983,36 @@ probe foo {
   print(value)
 }
 .ESAMPLE
+.PP
+The
+.I @cast_typeof(ptr, expr)
+operator is like
+.IR @cast() ,
+but derives the type from the DWARF type of
+.I expr
+instead of a type-name string.  The
+.I expr
+operand is not evaluated; only its type is used.  This is useful for
+anonymous types and for aliasing an arbitrary address to the type of an
+existing object.  Pointers are not automatically dereferenced.
+.SAMPLE
+next = @cast_typeof($node\->next, $node)
+.ESAMPLE
+.PP
+The
+.I @array_length(expr)
+operator returns, at translation time, the number of elements in the
+outermost dimension of the DWARF array type of
+.IR expr ,
+which is not evaluated.  Pointers are not automatically dereferenced, and
+unknown or flexible array bounds are errors.  Indices are defined as for C,
+starting at zero; nonzero DWARF lower bounds are normalized to zero.  For
+multidimensional arrays, each array-index expression selects the next
+dimension.
+.SAMPLE
+n = @array_length($m)
+m0 = @array_length($m[0])
+.ESAMPLE
 
 .SS EMBEDDED C
 When in guru mode, the translator accepts embedded C code in the

@@ -2091,6 +2091,29 @@ probe foo {
 \end{verbatim}
 \end{vindent}
 
+The \texttt{@cast\_typeof(ptr, expr)} operator is like
+\texttt{@cast()}, but takes its type from the DWARF type of
+\texttt{expr} rather than a type-name string.  The \texttt{expr}
+operand is not evaluated.  Pointers are not automatically dereferenced.
+\begin{vindent}
+\begin{verbatim}
+next = @cast_typeof($node->next, $node)
+\end{verbatim}
+\end{vindent}
+
+The \texttt{@array\_length(expr)} operator returns, at translation
+time, the number of elements in the outermost dimension of the DWARF
+array type of \texttt{expr}.  The operand is not evaluated.  Pointers
+are not automatically dereferenced, unknown or flexible array bounds are
+errors, and indices are C-style base zero.  For multidimensional arrays,
+each index expression selects the next dimension.
+\begin{vindent}
+\begin{verbatim}
+n = @array_length($m)
+m0 = @array_length($m[0])
+\end{verbatim}
+\end{vindent}
+
 
 \subsubsection{\textless value\textgreater\ in \textless array\_name\textgreater}
 \index{index}

@@ -229,6 +229,8 @@ private: // nonterminals
   const token *parse_hist_op_or_bare_name (hist_op *&hop, interned_string &name);
   target_symbol *parse_target_symbol ();
   cast_op *parse_cast_op ();
+  cast_op *parse_cast_typeof_op ();
+  array_length_op *parse_array_length_op (const token* t);
   atvar_op *parse_atvar_op ();
   expression* parse_entry_op (const token* t);
   expression* parse_defined_op (const token* t);
@@ -1531,6 +1533,11 @@ lexer::lexer (istream& input, const string& in, systemtap_session& s, bool cc):
         atwords.insert("enum");
       if (has_version("5.6"))
         atwords.insert("enumname");
+      if (has_version("5.7"))
+        {
+          atwords.insert("array_length");
+          atwords.insert("cast_typeof");
+        }
     });
 }
 
@@ -3828,6 +3835,9 @@ parser::parse_dwarf_value ()
     expr = tsym = parse_target_symbol ();
   else if (tok_is (t, tok_operator, "@cast"))
     expr = tsym = parse_cast_op ();
+  else if (input.has_version("5.7") &&
+           tok_is (t, tok_operator, "@cast_typeof"))
+    expr = tsym = parse_cast_typeof_op ();
   else if (tok_is (t, tok_operator, "@var"))
     expr = tsym = parse_atvar_op ();
   else if (addressof && !input.has_version("2.6"))
@@ -3988,6 +3998,9 @@ expression* parser::parse_symbol ()
 
       if (input.has_version("5.6") && name == "@enumname")
         return parse_enumname_op (t);
+
+      if (input.has_version("5.7") && name == "@array_length")
+        return parse_array_length_op (t);
 
       if (name == "@entry")
         return parse_entry_op (t);
@@ -4275,6 +4288,40 @@ cast_op* parser::parse_cast_op ()
     }
 
   throw PARSE_ERROR (_("expected @cast"));
+}
+
+
+// Parse a @cast_typeof(ptr, expr).  The second operand is only used for
+// its DWARF type.
+cast_op* parser::parse_cast_typeof_op ()
+{
+  const token* t = next ();
+  if (t->type == tok_operator && t->content == "@cast_typeof")
+    {
+      cast_op *cop = new cast_op;
+      cop->tok = t;
+      cop->name = t->content;
+      expect_op("(");
+      cop->operand = parse_expression();
+      expect_op(",");
+      cop->type_operand = parse_expression();
+      expect_op(")");
+      return cop;
+    }
+
+  throw PARSE_ERROR (_("expected @cast_typeof"));
+}
+
+
+// Parse an @array_length(expr).
+array_length_op* parser::parse_array_length_op (const token* t)
+{
+  array_length_op *aop = new array_length_op;
+  aop->tok = t;
+  expect_op("(");
+  aop->operand = parse_expression();
+  expect_op(")");
+  return aop;
 }
 
 

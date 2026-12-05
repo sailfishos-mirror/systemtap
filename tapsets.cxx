@@ -3683,6 +3683,10 @@ struct dwarf_var_expanding_visitor: public var_expanding_visitor
   void visit_target_symbol (target_symbol* e);
   void visit_atvar_op (atvar_op* e);
   void visit_cast_op (cast_op* e);
+  void visit_array_length_op (array_length_op* e);
+  Dwarf_Die* type_die_for_expression (expression* e, Dwarf_Die* typedie,
+                                      bool lvalue);
+  long array_length_for_expression (expression* e);
   void visit_entry_op (entry_op* e);
   void visit_perf_op (perf_op* e);
   void visit_enum_op (enum_op* e);
@@ -3975,6 +3979,8 @@ public:
   { context_op_p = true; traversing_visitor::visit_atvar_op(e); }
   void visit_cast_op (cast_op* e) // if module is specified, not a context_op_p
   { if (e->module == "") context_op_p = true; traversing_visitor::visit_cast_op(e); }
+  void visit_array_length_op (array_length_op* e)
+  { context_op_p = true; traversing_visitor::visit_array_length_op(e); }
   void visit_autocast_op (autocast_op* e) // XXX do these show up early?
   { context_op_p = true; traversing_visitor::visit_autocast_op(e); }
   void visit_perf_op (perf_op* e)
@@ -5755,9 +5761,218 @@ dwarf_var_expanding_visitor::visit_target_symbol (target_symbol *e)
 }
 
 
+Dwarf_Die*
+dwarf_var_expanding_visitor::type_die_for_expression (expression *expr,
+                                                      Dwarf_Die *typedie,
+                                                      bool lvalue)
+{
+  target_symbol *ts = dynamic_cast<target_symbol *>(expr);
+  if (!ts)
+    throw SEMANTIC_ERROR(_("cannot determine DWARF type of expression"),
+                         expr->tok);
+
+  cast_op *cop = dynamic_cast<cast_op *>(expr);
+  if (cop)
+    {
+      if (cop->type_operand)
+        return type_die_for_expression (cop->type_operand, typedie, lvalue);
+
+      if (cop->type_name.empty())
+        throw SEMANTIC_ERROR(_("cannot determine DWARF type of @cast"),
+                             cop->tok);
+
+      Dwarf_Die *die = q.dw.declaration_resolve_other_cus(cop->type_name);
+      if (!die)
+        throw SEMANTIC_ERROR(_F("type definition '%s' not found",
+                                cop->type_name.to_string().c_str()), cop->tok);
+
+      q.dw.resolve_unqualified_inner_typedie (die, typedie, cop);
+      return typedie;
+    }
+
+  if (q.has_return && ts->name == "$return")
+    return q.dw.type_die_for_return (scope_die, addr, ts, typedie, lvalue);
+
+  vector<Dwarf_Die>& scopes = getscopes(ts);
+  return q.dw.type_die_for_local (scopes, addr, ts->sym_name(), ts, typedie,
+                                  lvalue);
+}
+
+
+static long
+array_dimension_length (Dwarf_Die *array_die, unsigned dim,
+                        const token *tok)
+{
+  Dwarf_Die child;
+  if (dwarf_child (array_die, &child) != 0)
+    throw SEMANTIC_ERROR(_F("array '%s' has unknown length",
+                            dwarf_type_name (array_die).c_str()), tok);
+
+  unsigned current = 0;
+  do
+    {
+      if (dwarf_tag (&child) != DW_TAG_subrange_type)
+        continue;
+
+      if (current++ != dim)
+        continue;
+
+      Dwarf_Attribute attr;
+      Dwarf_Word lower = 0;
+      Dwarf_Word count;
+
+      if (dwarf_attr (&child, DW_AT_lower_bound, &attr) != NULL
+          && dwarf_formudata (&attr, &lower) != 0)
+        throw SEMANTIC_ERROR(_F("cannot read lower bound of array '%s'",
+                                dwarf_type_name (array_die).c_str()), tok);
+
+      if (dwarf_attr (&child, DW_AT_count, &attr) != NULL)
+        {
+          if (dwarf_formudata (&attr, &count) != 0)
+            throw SEMANTIC_ERROR(_F("cannot read length of array '%s'",
+                                    dwarf_type_name (array_die).c_str()), tok);
+        }
+      else if (dwarf_attr (&child, DW_AT_upper_bound, &attr) != NULL)
+        {
+          Dwarf_Word upper;
+          if (dwarf_formudata (&attr, &upper) != 0 || upper < lower)
+            throw SEMANTIC_ERROR(_F("cannot read length of array '%s'",
+                                    dwarf_type_name (array_die).c_str()), tok);
+          count = upper - lower + 1;
+        }
+      else
+        throw SEMANTIC_ERROR(_F("array '%s' has unknown length",
+                                dwarf_type_name (array_die).c_str()), tok);
+
+      return (long) count;
+    }
+  while (dwarf_siblingof (&child, &child) == 0);
+
+  throw SEMANTIC_ERROR(_F("array '%s' has no dimension %u",
+                          dwarf_type_name (array_die).c_str(), dim), tok);
+}
+
+
+long
+dwarf_var_expanding_visitor::array_length_for_expression (expression *expr)
+{
+  target_symbol *ts = dynamic_cast<target_symbol *>(expr);
+  if (!ts)
+    throw SEMANTIC_ERROR(_("cannot determine DWARF type of expression"),
+                         expr->tok);
+
+  // GCC represents multidimensional arrays with a single DW_TAG_array_type
+  // and multiple subranges.  Existing context-variable indexing flattens
+  // those, so strip trailing array-index components and select the
+  // corresponding dimension ourselves.
+  unsigned trailing = 0;
+  while (trailing < ts->components.size())
+    {
+      const target_symbol::component& c =
+        ts->components[ts->components.size() - trailing - 1];
+      if (c.type == target_symbol::comp_literal_array_index
+          || c.type == target_symbol::comp_expression_array_index)
+        ++trailing;
+      else
+        break;
+    }
+
+  target_symbol base = *ts;
+  if (trailing > 0)
+    base.components.erase (base.components.end() - trailing,
+                           base.components.end());
+
+  Dwarf_Die type_mem;
+  Dwarf_Die *type_die = type_die_for_expression (&base, &type_mem, false);
+  Dwarf_Die inner;
+  q.dw.resolve_unqualified_inner_typedie (type_die, &inner, &base);
+
+  // An explicit index may dereference a pointer before reaching an array,
+  // e.g. int (*p)[5] with @array_length($p[0]).  Do not dereference
+  // pointers without an explicit index.
+  unsigned dim = trailing;
+  while (dim > 0)
+    {
+      int tag = dwarf_tag (&inner);
+      if (tag != DW_TAG_pointer_type
+          && tag != DW_TAG_reference_type
+          && tag != DW_TAG_rvalue_reference_type)
+        break;
+
+      if (!dwarf_attr_die (&inner, DW_AT_type, &inner))
+        throw SEMANTIC_ERROR(_F("cannot dereference pointer type '%s'",
+                                dwarf_type_name (&inner).c_str()), ts->tok);
+      q.dw.resolve_unqualified_inner_typedie (&inner, &inner, &base);
+      --dim;
+    }
+
+  if (dwarf_tag (&inner) != DW_TAG_array_type)
+    throw SEMANTIC_ERROR(_F("expression is not an array (type '%s')",
+                            dwarf_type_name (&inner).c_str()), ts->tok);
+
+  return array_dimension_length (&inner, dim, ts->tok);
+}
+
+
+void
+dwarf_var_expanding_visitor::visit_array_length_op (array_length_op *e)
+{
+  literal_number *n = new literal_number (array_length_for_expression (e->operand));
+  n->tok = e->tok;
+  provide (n);
+}
+
+
 void
 dwarf_var_expanding_visitor::visit_cast_op (cast_op *e)
 {
+  if (e->name == "@cast_typeof")
+    {
+      bool lvalue = is_active_lvalue(e);
+      if (lvalue && !sess.guru_mode)
+        throw SEMANTIC_ERROR(_("write to @cast_typeof context variable not permitted; need stap -g"), e->tok);
+
+      replace (e->operand);
+
+      Dwarf_Die type_mem;
+      Dwarf_Die *type_die = type_die_for_expression (e->type_operand,
+                                                     &type_mem, false);
+
+      location_context ctx (e, e->operand);
+      ctx.pc = addr;
+      ctx.userspace_p = q.has_process;
+
+      Dwarf_Die endtype;
+      bool ok = false;
+      try
+        {
+          ok = q.dw.literal_stmt_for_pointer (ctx, type_die, ctx.e, lvalue,
+                                              &endtype);
+        }
+      catch (const semantic_error& er)
+        {
+          e->chain (er);
+        }
+
+      if (!ok)
+        {
+          provide (e);
+          return;
+        }
+
+      string fname = (string(lvalue ? "_dwarf_cast_set" : "_dwarf_cast_get")
+                      + "_" + e->sym_name()
+                      + "_" + lex_cast(var_expanding_visitor::tick++));
+      functioncall* n = synthetic_embedded_deref_call(q.dw, ctx, fname,
+                                                      &endtype,
+                                                      q.has_process, lvalue,
+                                                      e->operand);
+      if (lvalue)
+        provide_lvalue_call (n);
+      provide (n);
+      return;
+    }
+
   // Fill in our current module context if needed, i.e., absent third field in @cast() 
   if (e->module.empty())
     {

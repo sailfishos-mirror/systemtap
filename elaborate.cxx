@@ -3976,6 +3976,11 @@ struct assignment_symbol_fetcher
     sym = NULL;
   }
 
+  void visit_array_length_op (array_length_op*)
+  {
+    sym = NULL;
+  }
+
   void visit_autocast_op (autocast_op*)
   {
     sym = NULL;
@@ -4488,6 +4493,7 @@ struct void_statement_reducer: public update_visitor
   void visit_cast_op (cast_op* e);
   void visit_autocast_op (autocast_op* e);
   void visit_defined_op (defined_op* e);
+  void visit_array_length_op (array_length_op* e);
 
   // these are a bit hairy to grok due to the intricacies of indexables and
   // stats, so I'm chickening out and skipping them...
@@ -4887,6 +4893,21 @@ void_statement_reducer::visit_defined_op (defined_op* e)
 
   if (session.verbose>2)
     clog << _("Eliding unused check ") << *e->tok << endl;
+
+  relaxed_p = false;
+  e = 0;
+  provide (e);
+}
+
+
+void
+void_statement_reducer::visit_array_length_op (array_length_op* e)
+{
+  // @array_length is a translation-time constant; its operand is not
+  // evaluated, so an unused result can simply be elided.
+
+  if (session.verbose>2)
+    clog << _("Eliding unused @array_length ") << *e->tok << endl;
 
   relaxed_p = false;
   e = 0;
@@ -7011,6 +7032,7 @@ struct initial_typeresolution_info : public typeresolution_info
   void visit_enum_op (enum_op*) {}
   void visit_enumname_op (enumname_op*) {}
   void visit_cast_op (cast_op*) {}
+  void visit_array_length_op (array_length_op*) {}
 };
 
 static int initial_typeres_pass(systemtap_session& s, bool& relaxed_p)
@@ -7839,10 +7861,19 @@ typeresolution_info::visit_cast_op (cast_op* e)
   // unless it was not resolved and its value is really needed.
   if (e->saved_conversion_error)
     session.print_error (* (e->saved_conversion_error));
+  else if (e->name == "@cast_typeof")
+    session.print_error (SEMANTIC_ERROR(_("@cast_typeof requires a DWARF-typed expression"), e->tok));
   else
     session.print_error (SEMANTIC_ERROR(_F("type definition '%s' not found in '%s'",
                                            e->type_name.to_string().c_str(),
                                            e->module.to_string().c_str()), e->tok));
+}
+
+
+void
+typeresolution_info::visit_array_length_op (array_length_op* e)
+{
+  session.print_error (SEMANTIC_ERROR(_("@array_length requires a DWARF array-typed expression"), e->tok));
 }
 
 

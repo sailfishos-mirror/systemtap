@@ -1,5 +1,10 @@
 * What's new in version 5.7, PRERELEASE
 
+- New @array_length(expr) operator returns the number of elements in the
+  outermost dimension of a DWARF array type at translation time, and new
+  @cast_typeof(ptr, expr) operator casts a pointer to the DWARF type of
+  another expression (useful for anonymous types and type aliasing).
+
 - Context-variable member access now accepts "." as well as "->"
   (BZ20389), so $foo.bar and $foo->bar->baz work as expected, including
   struct-valued intermediate members.  To concatenate a context variable

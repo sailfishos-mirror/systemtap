@@ -1,0 +1,6 @@
+#! stap -p2
+/* @array_length requires a DWARF array-typed expression. */
+probe begin
+{
+  println(@array_length(1))
+}

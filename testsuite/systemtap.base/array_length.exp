@@ -1,0 +1,33 @@
+set test "array_length"
+set testpath "$srcdir/$subdir"
+
+set ::result_string {len 3 5 8
+x 42
+pa 5
+anon 9}
+
+if {! [installtest_p]} { untested "$test"; return }
+
+set test_flags "additional_flags=-g additional_flags=-O0"
+set test_flags "$test_flags [sdt_includes]"
+set res [target_compile ${testpath}/${test}.c ${test}.exe executable "$test_flags"]
+if { $res != "" } {
+  verbose "target_compile failed: $res" 2
+  fail "$test.c compile"
+  untested "$test"
+  return
+} else {
+  pass "$test.c compile"
+}
+
+foreach runtime [get_runtime_list] {
+  if {$runtime != ""} {
+    stap_run2 $srcdir/$subdir/$test.stp -c ./$test.exe --runtime=$runtime
+  } elseif {[uprobes_p]} {
+    stap_run2 $srcdir/$subdir/$test.stp -c ./$test.exe
+  } else {
+    untested "$test"
+  }
+}
+
+catch {exec rm -f $test.exe}
