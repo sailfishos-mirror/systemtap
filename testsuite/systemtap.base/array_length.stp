@@ -5,4 +5,7 @@ probe process("array_length.exe").mark("tp")
   printf("x %d\n", @cast_typeof($p, $n)->x)
   printf("pa %d\n", @array_length($pa[0]))
   printf("anon %d\n", @cast_typeof($ap, $anon)->y)
+  printf("ptrsrc %d\n", @cast_typeof($p, $p)->x)
+  p2 = $p
+  printf("auto %d\n", @cast_typeof($p, p2)->x)
 }

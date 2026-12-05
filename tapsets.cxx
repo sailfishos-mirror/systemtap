@@ -5768,8 +5768,23 @@ dwarf_var_expanding_visitor::type_die_for_expression (expression *expr,
 {
   target_symbol *ts = dynamic_cast<target_symbol *>(expr);
   if (!ts)
-    throw SEMANTIC_ERROR(_("cannot determine DWARF type of expression"),
-                         expr->tok);
+    {
+      symbol *sym = dynamic_cast<symbol *>(expr);
+      if (sym)
+        {
+          exp_type_ptr details = sym->type_details;
+          if (!details && sym->referent)
+            details = sym->referent->type_details;
+          exp_type_dwarf *dtype = dynamic_cast<exp_type_dwarf *>(details.get());
+          if (dtype)
+            {
+              *typedie = dtype->die;
+              return typedie;
+            }
+        }
+      throw SEMANTIC_ERROR(_("cannot determine DWARF type of expression"),
+                           expr->tok);
+    }
 
   cast_op *cop = dynamic_cast<cast_op *>(expr);
   if (cop)
@@ -5932,41 +5947,31 @@ dwarf_var_expanding_visitor::visit_cast_op (cast_op *e)
       if (lvalue && !sess.guru_mode)
         throw SEMANTIC_ERROR(_("write to @cast_typeof context variable not permitted; need stap -g"), e->tok);
 
+      // A script variable gets DWARF type details only during the later
+      // type-resolution pass; leave it for autocast_expanding_visitor.
+      symbol *sym = dynamic_cast<symbol *>(e->type_operand);
+      if (sym && !sym->type_details
+          && !(sym->referent && sym->referent->type_details))
+        {
+          replace (e->operand);
+          provide (e);
+          return;
+        }
+
       replace (e->operand);
 
       Dwarf_Die type_mem;
       Dwarf_Die *type_die = type_die_for_expression (e->type_operand,
                                                      &type_mem, false);
 
-      location_context ctx (e, e->operand);
-      ctx.pc = addr;
-      ctx.userspace_p = q.has_process;
-
-      Dwarf_Die endtype;
-      bool ok = false;
-      try
-        {
-          ok = q.dw.literal_stmt_for_pointer (ctx, type_die, ctx.e, lvalue,
-                                              &endtype);
-        }
-      catch (const semantic_error& er)
-        {
-          e->chain (er);
-        }
-
-      if (!ok)
+      exp_type_dwarf dtype (&q.dw, type_die, q.has_process, false);
+      functioncall* n = dtype.expand_cast (e, lvalue);
+      if (!n)
         {
           provide (e);
           return;
         }
 
-      string fname = (string(lvalue ? "_dwarf_cast_set" : "_dwarf_cast_get")
-                      + "_" + e->sym_name()
-                      + "_" + lex_cast(var_expanding_visitor::tick++));
-      functioncall* n = synthetic_embedded_deref_call(q.dw, ctx, fname,
-                                                      &endtype,
-                                                      q.has_process, lvalue,
-                                                      e->operand);
       if (lvalue)
         provide_lvalue_call (n);
       provide (n);
@@ -6762,6 +6767,54 @@ exp_type_dwarf::expand(autocast_op* e, bool lvalue)
 
       return synthetic_embedded_deref_call(*dw, ctx, fname, &endtype,
 					   userspace_p, lvalue, e->operand);
+    }
+  catch (const semantic_error &er)
+    {
+      if (dw->sess.verbose > 3)
+        clog << "chaining to " << *e->tok << endl
+             << dw->sess.build_error_msg(er) << endl;
+      e->chain (er);
+      return NULL;
+    }
+}
+
+
+functioncall *
+exp_type_dwarf::expand_cast(cast_op* e, bool lvalue)
+{
+  static std::atomic<unsigned> tick {0};
+
+  try
+    {
+      Dwarf_Die type_die = die;
+      int tag = dwarf_tag (&type_die);
+      if (tag == DW_TAG_pointer_type
+          || tag == DW_TAG_reference_type
+          || tag == DW_TAG_rvalue_reference_type)
+        {
+          if (!dwarf_attr_die (&type_die, DW_AT_type, &type_die))
+            throw SEMANTIC_ERROR(_F("cannot dereference pointer type '%s'",
+                                    dwarf_type_name (&type_die).c_str()),
+                                 e->tok);
+        }
+
+      Dwarf_Die cu_mem;
+      dwflpp_focus tmp_focus;
+      dwflpp_focus_binder bind (tmp_focus);
+      if (!null_die(&type_die))
+        dw->focus_on_cu (dwarf_diecu (&type_die, &cu_mem, NULL, NULL));
+
+      location_context ctx (e, e->operand);
+      ctx.userspace_p = userspace_p;
+      Dwarf_Die endtype;
+
+      dw->literal_stmt_for_pointer (ctx, &type_die, ctx.e, lvalue, &endtype);
+
+      string fname = (string(lvalue ? "_dwarf_cast_set" : "_dwarf_cast_get")
+                      + "_" + e->sym_name()
+                      + "_" + lex_cast(tick++));
+      return synthetic_embedded_deref_call (*dw, ctx, fname, &endtype,
+					    userspace_p, lvalue, e->operand);
     }
   catch (const semantic_error &er)
     {

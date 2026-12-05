@@ -4,7 +4,9 @@ set testpath "$srcdir/$subdir"
 set ::result_string {len 3 5 8
 x 42
 pa 5
-anon 9}
+anon 9
+ptrsrc 42
+auto 42}
 
 if {! [installtest_p]} { untested "$test"; return }
 

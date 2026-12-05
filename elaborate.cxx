@@ -6983,6 +6983,55 @@ struct autocast_expanding_visitor: public var_expanding_visitor
   }
 
 
+  void visit_cast_op (cast_op* e)
+    {
+      if (e->name != "@cast_typeof" || !e->type_operand)
+        {
+          var_expanding_visitor::visit_cast_op (e);
+          return;
+        }
+
+      exp_type_ptr details;
+      symbol *sym = dynamic_cast<symbol *>(e->type_operand);
+      if (sym)
+        {
+          details = sym->type_details;
+          if (!details && sym->referent)
+            details = sym->referent->type_details;
+        }
+      if (!details)
+        details = e->type_operand->type_details;
+
+      exp_type_dwarf *dtype = dynamic_cast<exp_type_dwarf *>(details.get());
+      if (!dtype)
+        {
+          var_expanding_visitor::visit_cast_op (e);
+          return;
+        }
+
+      const bool lvalue = is_active_lvalue (e);
+      if (lvalue && !sess.guru_mode)
+        throw SEMANTIC_ERROR(_("write to @cast_typeof context variable not permitted; need stap -g"), e->tok);
+
+      replace (e->operand);
+      functioncall* fc = dtype->expand_cast (e, lvalue);
+      if (!fc)
+        {
+          var_expanding_visitor::visit_cast_op (e);
+          return;
+        }
+
+      ti.num_newly_resolved++;
+      relaxed_p = false;
+      resolve_functioncall (fc);
+
+      if (lvalue)
+        provide_lvalue_call (fc);
+
+      fc->visit (this);
+    }
+
+
   void visit_autocast_op (autocast_op* e)
     {
       const bool lvalue = is_active_lvalue (e);

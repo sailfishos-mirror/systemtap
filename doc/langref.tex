@@ -2094,7 +2094,10 @@ probe foo {
 The \texttt{@cast\_typeof(ptr, expr)} operator is like
 \texttt{@cast()}, but takes its type from the DWARF type of
 \texttt{expr} rather than a type-name string.  The \texttt{expr}
-operand is not evaluated.  Pointers are not automatically dereferenced.
+operand is not evaluated; it may be a context expression or a script
+variable carrying autocast DWARF type information.  If the type source
+is a pointer type, its pointee type is used.  The cast operand itself is
+not automatically dereferenced.
 \begin{vindent}
 \begin{verbatim}
 next = @cast_typeof($node->next, $node)

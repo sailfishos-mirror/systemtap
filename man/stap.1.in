@@ -1994,7 +1994,10 @@ instead of a type-name string.  The
 .I expr
 operand is not evaluated; only its type is used.  This is useful for
 anonymous types and for aliasing an arbitrary address to the type of an
-existing object.  Pointers are not automatically dereferenced.
+existing object.  The type source may also be a script variable carrying
+autocast DWARF type information.  If the type source is a pointer type,
+its pointee type is used.  The cast operand itself is not automatically
+dereferenced.
 .SAMPLE
 next = @cast_typeof($node\->next, $node)
 .ESAMPLE
