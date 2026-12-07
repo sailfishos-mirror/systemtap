@@ -16,6 +16,9 @@ if {[installtest_p]} {
     set dtrace ../dtrace
 }
 
+if {[catch {exec id -u} uid] == 0 && $uid != 0} {
+    verbose -log "The following Permission denied error is deliberate and expected."
+}
 verbose -log "$dtrace --types -h -s $srcdir/$subdir/sdt_buildid_.d"
 if {[catch {exec $dtrace --types -h -s \
                 $srcdir/$subdir/sdt_buildid_.d} res]} {

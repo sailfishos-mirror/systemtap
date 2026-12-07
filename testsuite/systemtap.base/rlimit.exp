@@ -49,8 +49,10 @@ if {[catch { exec $installed_stap --disable-cache --rlimit-cpu=1 -wp4 $srcdir/$s
      fail $test
 }
 
-# Increase NPROC limit (as non root)
+# Increase NPROC limit (as non root).  User 'nobody' cannot load kernel
+# modules, so this invocation is expected to fail with EACCES.
 set test "rlimit NPROC increase (as non root)"
+verbose -log "The following Permission denied error is deliberate and expected."
 if {[as_non_root "$installed_stap --rlimit-nproc=1 --rlimit-nproc=999999999999 -wp4 $srcdir/$subdir/rlimit.stp" ]} {
      pass $test
 } else {

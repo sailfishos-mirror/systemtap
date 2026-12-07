@@ -207,6 +207,10 @@ if {$res ne ""} {
     fail "bpf.exp: unable to compile bpf-target.c"
 }
 
+if {[catch {exec id -u} uid] == 0 && $uid != 0} {
+    verbose -log "The following Permission denied error is deliberate and expected."
+}
+
 foreach file $stap_files {
     global mypid
     set mypid 0

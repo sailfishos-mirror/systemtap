@@ -37,6 +37,9 @@ if {![lsm_available_p]} {
 }
 
 # Test 1: Basic LSM probe attachment and execution counting
+if {[catch {exec id -u} uid] == 0 && $uid != 0} {
+    verbose -log "The following Permission denied error is deliberate and expected."
+}
 set test "lsm_basic"
 set script "$testdir/lsm_basic.stp"
 
