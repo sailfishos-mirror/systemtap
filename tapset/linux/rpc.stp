@@ -295,8 +295,8 @@ probe sunrpc.clnt.clone_client = kernel.function("rpc_clone_client") !,
 						     &$clnt->cl_xprt->addr)
 	else {
 		__xprt = rcu_dereference($clnt->cl_xprt)
-		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-						     &@cast(__xprt, "rpc_xprt")->addr)
+		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+						     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 	}
 	progname = kernel_string(@choose_defined($clnt->cl_program->name,
 						 $clnt->cl_protname))
@@ -349,8 +349,8 @@ probe sunrpc.clnt.shutdown_client = kernel.function("rpc_shutdown_client") !,
 						     &$clnt->cl_xprt->addr)
 	else {
 		__xprt = rcu_dereference($clnt->cl_xprt)
-		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-						     &@cast(__xprt, "rpc_xprt")->addr)
+		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+						     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 	}
 	progname = kernel_string(@choose_defined($clnt->cl_program->name,
 						 $clnt->cl_protname))
@@ -427,8 +427,8 @@ probe sunrpc.clnt.bind_new_program =
 						     &$old->cl_xprt->addr)
 	else {
 		__xprt = rcu_dereference($old->cl_xprt)
-		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-						     &@cast(__xprt, "rpc_xprt")->addr)
+		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+						     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 	}
 	old_progname = kernel_string(@choose_defined($old->cl_program->name,
 						     $old->cl_protname))
@@ -474,8 +474,8 @@ probe sunrpc.clnt.call_sync = kernel.function("rpc_call_sync") !,
 						     &$clnt->cl_xprt->addr)
 	else {
 		__xprt = rcu_dereference($clnt->cl_xprt)
-		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-						     &@cast(__xprt, "rpc_xprt")->addr)
+		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+						     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 	}
 	progname = kernel_string(@choose_defined($clnt->cl_program->name,
 						 $clnt->cl_protname))
@@ -527,8 +527,8 @@ probe sunrpc.clnt.call_async = kernel.function("rpc_call_async") !,
 						     &$clnt->cl_xprt->addr)
 	else {
 		__xprt = rcu_dereference($clnt->cl_xprt)
-		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-						     &@cast(__xprt, "rpc_xprt")->addr)
+		servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+						     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 	}
 	progname = kernel_string(@choose_defined($clnt->cl_program->name,
 						 $clnt->cl_protname))
@@ -579,8 +579,8 @@ probe sunrpc.clnt.restart_call = kernel.function("rpc_restart_call") !,
 							     &$task->tk_client->cl_xprt->addr)
 		else {
 			__xprt = rcu_dereference($task->tk_client->cl_xprt)
-			servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt")->servername,
-							     &@cast(__xprt, "rpc_xprt")->addr)
+			servername = __rpc_format_servername(@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->servername,
+							     &@cast(__xprt, "rpc_xprt", "kernel:sunrpc")->addr)
 		}
 		prog = prog_from_clnt($task->tk_client)
 		xid = $task->tk_rqstp->rq_xid
