@@ -328,7 +328,11 @@ if {![installtest_p]} {
 	fail "$test runtime cat hits tp_syscall(\"read\")"
     }
 
-    spawn stap -e {probe tp_syscall("read").return { printf("entry %d\n", @entry(42)); exit() }} -c {cat /etc/hostname}
+    # tp_syscall probes are system-wide: a read that was already in flight
+    # when the module was loaded (e.g. one of staprun's own reads) returns
+    # with no matching sys_enter record, so @entry() yields 0.  Ignore those
+    # orphans and keep looking for a read whose entry value was recorded.
+    spawn stap -e {probe tp_syscall("read").return { e=@entry(42); if (e == 42) { printf("entry %d\n", e); exit() } }} -c {cat /etc/hostname}
     set entryhit 0
     expect {
 	-timeout 60
