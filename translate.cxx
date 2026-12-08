@@ -1898,7 +1898,7 @@ c_unparser::emit_module_init ()
       o->newline() << "{";
       o->newline() << "#ifndef STP_NO_VERREL_CHECK";
       o->newline(1) << "const char* release = UTS_RELEASE;";
-      o->newline() << "#ifdef STAPCONF_GENERATED_COMPILE";
+      o->newline() << "#if defined(STAPCONF_GENERATED_COMPILE) || defined(STAPCONF_GENERATED_UTSVERSION)";
       o->newline() << "const char* version = UTS_VERSION;";
       o->newline() << "#endif";
 
@@ -1924,7 +1924,7 @@ c_unparser::emit_module_init ()
       o->newline(-1) << "}";
       o->newline() << "#endif";
 
-      o->newline() << "#ifdef STAPCONF_GENERATED_COMPILE";
+      o->newline() << "#if defined(STAPCONF_GENERATED_COMPILE) || defined(STAPCONF_GENERATED_UTSVERSION)";
       o->newline() << "if (strcmp (utsname()->version, version)) {";
       o->newline(1) << "_stp_error (\"module version mismatch (%s vs %s), release %s\", "
 		    << "version, "

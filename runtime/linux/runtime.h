@@ -56,6 +56,11 @@ static inline void __stp_exectrace(const char* msg) {
 #ifdef STAPCONF_GENERATED_COMPILE
 #include <generated/compile.h>
 #endif
+// Newer kernels (v6.17+) moved UTS_VERSION out of generated/compile.h
+// into its own generated/utsversion.h.
+#ifdef STAPCONF_GENERATED_UTSVERSION
+#include <generated/utsversion.h>
+#endif
 
 // PR31373: Linux 6.8 kernel removed strlcpy
 // This provides equivalent to strlcpy using strscpy
