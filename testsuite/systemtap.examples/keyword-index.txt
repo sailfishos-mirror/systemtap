@@ -1007,6 +1007,23 @@ keywords: security guru
   php-fpm 8.5.12~RC1 vs 8.5.12.
 
 
+security-band-aids/cve-2026-136270.stp - cve-2026-136270 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only. glibc OUTPUT_CHARSET format-string injection into AT_SECURE
+  programs (CVE-2026-136270, GLIBC-SA-2026-0033, CVSS 7.8): blanks the
+  getenv() result seen by get_output_charset() in setuid/setgid
+  processes, so gettext re-encoding cannot invent printf directives.
+  Covers glibc 2.2 through 2.44; redundant once 2.45 or a distro
+  backport (adds OUTPUT_CHARSET to unsecvars.h and uses
+  __libc_secure_getenv) is installed. Does not detect
+  file-capability-only AT_SECURE processes. Four-way tested on
+  2.44.9000-11.fc46 vs a private build of 360590d3: charset applied
+  without the band-aid (or with fix_p=0), ignored with fix_p=1, and
+  ignored with zero hits on the fixed build.
+
+
 security-band-aids/cve-2026-143532.stp - cve-2026-143532 security band-aid
 keywords: security guru
 
@@ -3457,6 +3474,23 @@ keywords: security guru
   per the state-reset half of upstream 31c0ea7d7. The sibling
   CVE-2026-109618 allocator rework is out of probe scope. Validated
   php-fpm 8.5.12~RC1 vs 8.5.12.
+
+
+security-band-aids/cve-2026-136270.stp - cve-2026-136270 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only. glibc OUTPUT_CHARSET format-string injection into AT_SECURE
+  programs (CVE-2026-136270, GLIBC-SA-2026-0033, CVSS 7.8): blanks the
+  getenv() result seen by get_output_charset() in setuid/setgid
+  processes, so gettext re-encoding cannot invent printf directives.
+  Covers glibc 2.2 through 2.44; redundant once 2.45 or a distro
+  backport (adds OUTPUT_CHARSET to unsecvars.h and uses
+  __libc_secure_getenv) is installed. Does not detect
+  file-capability-only AT_SECURE processes. Four-way tested on
+  2.44.9000-11.fc46 vs a private build of 360590d3: charset applied
+  without the band-aid (or with fix_p=0), ignored with fix_p=1, and
+  ignored with zero hits on the fixed build.
 
 
 security-band-aids/cve-2026-143532.stp - cve-2026-143532 security band-aid
