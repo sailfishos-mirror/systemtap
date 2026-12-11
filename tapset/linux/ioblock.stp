@@ -89,6 +89,14 @@ function bio_op:long(bio:long)
 	if (!folio_test_slab(page_folio(bv_page)) && !folio_test_swapcache(page_folio(bv_page))) {
 	    struct address_space *mapping = kread(&(bv_page->mapping));
 	    if (mapping && ((unsigned long)mapping & FOLIO_MAPPING_ANON) == 0) {
+#elif !defined(PageSwapCache)
+	/* v6.12 removed the PageSwapCache flag test (the folio test
+	 * replaced it) but the PAGE_MAPPING_ANON -> FOLIO_MAPPING_ANON
+	 * rename only happened in v6.17.  Cover that window with folio
+	 * tests plus the old mapping bit name. */
+	if (!folio_test_slab(page_folio(bv_page)) && !folio_test_swapcache(page_folio(bv_page))) {
+	    struct address_space *mapping = kread(&(bv_page->mapping));
+	    if (mapping && ((unsigned long)mapping & PAGE_MAPPING_ANON) == 0) {
 #else
 	if (!PageSlab(bv_page) && !PageSwapCache(bv_page)) {
 	    struct address_space *mapping = kread(&(bv_page->mapping));
