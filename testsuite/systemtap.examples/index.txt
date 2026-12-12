@@ -2133,6 +2133,13 @@ keywords: security guru
   refused, handler inert).
 
 
+security-band-aids/cve-2026-143952.stp - cve-2026-143952 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only
+
+
 security-band-aids/cve-2026-15176.stp - cve-2026-15176 security band-aid
 keywords: security guru
 
