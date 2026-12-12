@@ -2163,6 +2163,27 @@ keywords: security guru
   only
 
 
+security-band-aids/cve-2026-52910.stp - cve-2026-52910 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only. SO_REUSEPORT cBPF use-after-free (CVE-2026-52910, CVSS 7.8,
+  CISA KEV): replacing or detaching a classic-BPF reuseport program
+  freed the struct bpf_prog immediately while concurrent receive-side
+  RCU readers could still dereference it; unprivileged and not gated by
+  kernel.unprivileged_bpf_disabled. On kernels predating 18fc650ccd7f
+  (v7.1-rc3; 7.0.13, 6.18.36, 6.12.94, 6.6.143, 6.1.176, 5.15.210,
+  5.10.259) route classic programs through the RCU-deferred
+  bpf_prog_put() destruction path, at the cost of leaking the saved
+  sock_fprog copy per replaced program; eBPF programs are untouched.
+  No-op on fixed kernels. Four-way validated: vulnerable 7.0.0-62.fc45
+  without the band-aid freed all 3000/3000 classic programs in-thread
+  via bpf_prog_free(); with fix_p=1 all 3000 were rerouted to
+  bpf_prog_put() and none were freed in-thread; with fix_p=0 the
+  original path remained and hit metrics still counted. On fixed
+  7.4.0-0.rc5.fc46 destruction was already deferred.
+
+
 security-band-aids/cve-2026-64600.stp - cve-2026-64600 security band-aid
 keywords: security guru
 
