@@ -29,6 +29,16 @@ set type_pedantics_idx {1 1 2 2 2 2 2 2 2}
 set type_pedantics {{} additional_flags=-pedantic} ; # don't compile -O2 -O3 with -pedantic
 set type_pedantic_mssgs {{} -pedantic}
 
+# If the host supports probing compat-arch executables, add a variant.
+set compat_name ""
+if {[arch_compile_flags] > 1} {
+    set compat_name [arch_compile_flag_name 1]
+    lappend extra_flags [arch_compile_flag 1]
+    lappend extra_mssgs $compat_name
+    lappend type_pedantics_idx 1
+}
+set sdt_is_compat 0
+
 set pbtype_flags {{""} {additional_flags=-DSTAP_SDT_V2}}
 set pbtype_mssgs {{uprobe} {V2_uprobe}}
 
@@ -38,6 +48,10 @@ proc sdt_stap_run { TEST_NAME TEST_FILE FAIL args } {
 	if {$runtime != ""} {
 	    lappend full_test_name "($runtime)"
 	    set cmd [concat stap --runtime=$runtime $TEST_FILE $args]
+	    if {$runtime == "dyninst" && $::sdt_is_compat} {
+		# Dyninst does not support non-native compat processes (PR14490).
+		setup_kfail 14490 "*-*-*"
+	    }
 	} elseif {[uprobes_p]} {
 	    set cmd [concat stap $TEST_FILE $args]
 	} else {
@@ -122,6 +136,7 @@ if {[installtest_p]} {
     if { $pbtype_mssg == "uprobe" } {
 	append ::result_string $result_string12
     }
+    set sdt_is_compat [expr {$extra_mssg == $compat_name && $compat_name != ""}]
     sdt_stap_run "$test $extra_mssg $type_pedantic_mssg $pbtype_mssg" \
 	-w $FAIL $srcdir/$subdir/$test.stp $testprog -c ./$testprog
 } else {

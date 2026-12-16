@@ -8325,6 +8325,7 @@ struct sdt_uprobe_var_expanding_visitor: public var_expanding_visitor
   sdt_uprobe_var_expanding_visitor(systemtap_session& s,
                                    dwflpp& dw,
                                    int elf_machine,
+                                   bool target_is_32bit,
                                    interned_string process_name,
 				   interned_string provider_name,
 				   interned_string probe_name,
@@ -8332,6 +8333,7 @@ struct sdt_uprobe_var_expanding_visitor: public var_expanding_visitor
 				   interned_string arg_string,
 				   int ac):
     var_expanding_visitor (s), dw (dw), elf_machine (elf_machine),
+    target_is_32bit (target_is_32bit),
     process_name (process_name), provider_name (provider_name),
     probe_name (probe_name), probe_type (probe_type), arg_count ((unsigned) ac)
   {
@@ -8355,6 +8357,7 @@ struct sdt_uprobe_var_expanding_visitor: public var_expanding_visitor
 
   dwflpp& dw;
   int elf_machine;
+  bool target_is_32bit;
   interned_string process_name;
   interned_string provider_name;
   interned_string probe_name;
@@ -8855,9 +8858,9 @@ sdt_uprobe_var_expanding_visitor::parse_out_arg_precision(string& asmarg)
       // V1/V2 do not have precision field so default to signed long
       // V3 asm does not have precision field so default to unsigned long
       if (probe_type == uprobe3_type)
-        precision = sizeof(long); // this is an asm probe
+        precision = target_is_32bit ? 4 : sizeof(long); // this is an asm probe
       else
-        precision = -sizeof(long);
+        precision = target_is_32bit ? -4 : -(long)sizeof(long);
     }
   return precision;
 }
@@ -9639,7 +9642,9 @@ sdt_query::handle_probe_entry()
   if (em == 0) { DWFL_ASSERT ("dwfl_getehdr", dwfl_errno()); }
   assert(em);
   int elf_machine = em->e_machine;
-  sdt_uprobe_var_expanding_visitor svv (sess, dw, elf_machine, module_val,
+  bool target_is_32bit = (gelf_getclass (elf) == ELFCLASS32);
+  sdt_uprobe_var_expanding_visitor svv (sess, dw, elf_machine, target_is_32bit,
+                                        module_val,
                                         provider_name, probe_name, probe_type,
                                         arg_string, arg_count);
   if (sess.symbol_resolver) // trigger an early var_expanding_visitor::visit_functioncall pass
