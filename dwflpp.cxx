@@ -2095,33 +2095,6 @@ dwflpp::get_cu_lines_sorted_by_lineno(const char *srcfile)
      });
 }
 
-static Dwarf_Line*
-get_func_first_line(Dwarf_Die *cu, base_func_info& func)
-{
-  // dwarf_getsrc_die() uses binary search to find the Dwarf_Line, but will
-  // return the wrong line if not found.
-  Dwarf_Line *line = dwarf_getsrc_die(cu, func.entrypc);
-  if (line && DWARF_LINEADDR(line) == func.entrypc)
-    return line;
-
-  // Line not found (or line at wrong addr). We have to resort to a slower
-  // linear method. We won't find an exact match (probably this is an inlined
-  // instance), so just settle on the first Dwarf_Line with lowest addr which
-  // falls in the die.
-  size_t nlines = 0;
-  Dwarf_Lines *lines = NULL;
-  DWARF_ASSERT("dwarf_getsrclines",
-               dwarf_getsrclines(cu, &lines, &nlines));
-
-  for (size_t i = 0; i < nlines; i++)
-    {
-      line = dwarf_onesrcline(lines, i);
-      if (dwarf_haspc(&func.die, DWARF_LINEADDR(line)))
-        return line;
-    }
-  return NULL;
-}
-
 static lines_t
 collect_lines_in_die(lines_range_t range, Dwarf_Die *die)
 {
@@ -2133,34 +2106,27 @@ collect_lines_in_die(lines_range_t range, Dwarf_Die *die)
 }
 
 static void
-add_matching_lines_in_func(Dwarf_Die *cu,
-                           lines_t *cu_lines,
+add_matching_lines_in_func(lines_t *cu_lines,
                            base_func_info& func,
                            lines_t& matching_lines)
 {
-  Dwarf_Line *start_line = get_func_first_line(cu, func);
-  if (!start_line)
-    return;
-
-  for (int lineno = DWARF_LINENO(start_line);;)
+  for (auto line = cu_lines->begin(); line != cu_lines->end(); )
     {
+      int lineno = DWARF_LINENO(*line);
       lines_range_t range = lineno_equal_range(cu_lines, lineno);
 
       // We consider the lineno still part of the die if at least one of them
       // falls in the die.
       lines_t lines_in_die = collect_lines_in_die(range, &func.die);
-      if (lines_in_die.empty())
-        break;
+      if (!lines_in_die.empty())
+        {
+          // Just pick the first LR even if there are more than one. Since the
+          // lines are sorted by lineno and then addr, the first one is the one
+          // with the lowest addr.
+          matching_lines.push_back(lines_in_die[0]);
+        }
 
-      // Just pick the first LR even if there are more than one. Since the lines
-      // are sorted by lineno and then addr, the first one is the one with the
-      // lowest addr.
-      matching_lines.push_back(lines_in_die[0]);
-
-      // break out if there are no more lines, otherwise, go to the next lineno
-      if (range.second == cu_lines->end())
-        break;
-      lineno = DWARF_LINENO(*range.second);
+      line = range.second;
     }
 }
 
@@ -2172,7 +2138,7 @@ dwflpp::collect_all_lines(char const * srcfile,
   // This is where we handle WILDCARD lineno types.
   lines_t *cu_lines = get_cu_lines_sorted_by_lineno(srcfile);
   for (auto func = funcs.begin(); func != funcs.end(); ++func)
-    add_matching_lines_in_func(foc().cu, cu_lines, *func, matching_lines);
+    add_matching_lines_in_func(cu_lines, *func, matching_lines);
 }
 
 
@@ -2422,15 +2388,15 @@ dwflpp::iterate_over_srcfile_lines<void>(char const * srcfile,
   // call back with matching lines
   if (!matching_lines.empty())
     {
-      set<Dwarf_Addr> probed_addrs;
+      set<pair<Dwarf_Addr,int>> probed_lines;
       for (auto line = matching_lines.begin();
            line != matching_lines.end(); ++line)
         {
           int lineno = DWARF_LINENO(*line);
           Dwarf_Addr addr = DWARF_LINEADDR(*line);
           const char *file = DWARF_LINESRC(*line);
-          bool is_new_addr = probed_addrs.insert(addr).second;
-          if (is_new_addr)
+          bool is_new_line = probed_lines.insert({addr, lineno}).second;
+          if (is_new_line)
             callback(addr, lineno, file, data);
         }
     }

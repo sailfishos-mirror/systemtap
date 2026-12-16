@@ -1,0 +1,96 @@
+set test "pr25972"
+
+# Multiple line-table views can exist for a single PC.  Check that stap does not
+# discard alternative line numbers at such a PC.  Be lenient about compilers
+# that emit poor DWARF line information: only require multiple linenos when
+# readelf actually shows multiple distinct linenos for this file at that PC.
+
+set srcfile "$srcdir/$subdir/$test.cc"
+set test_flags "compiler=g++ additional_flags=-g additional_flags=-O2"
+set res [target_compile $srcfile $test.exe executable "$test_flags"]
+if { $res != "" } {
+    verbose "target_compile failed: $res" 2
+    fail "$test compile"
+    untested "$test"
+    return
+}
+pass "$test compile"
+
+set phdrs ""
+catch {exec readelf -l ./$test.exe} phdrs
+set load_base 0
+foreach line [split $phdrs "\n"] {
+    if {[regexp {^\s*LOAD\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)} $line -> off vaddr]} {
+        set load_base [expr {$vaddr - $off}]
+        break
+    }
+}
+
+set decoded ""
+catch {exec readelf --debug-dump=decodedline ./$test.exe} decoded
+set expected [dict create]
+set curfile ""
+foreach line [split $decoded "\n"] {
+    set line [string trim $line]
+    if {$line == ""} { continue }
+    if {[regexp {^(\S.*):$} $line -> f]} {
+        set curfile $f
+        continue
+    }
+    if {$curfile != "" && \
+        [regexp {^\S+\s+([0-9]+|-)\s+(0x[0-9a-fA-F]+)} $line -> lineno addr]} {
+        if {$lineno != "-"} {
+            set pc [format "0x%x" [expr {$addr - $load_base}]]
+            dict lappend expected "$pc|[file tail $curfile]" $lineno
+        }
+    }
+}
+
+set output ""
+catch {exec stap -v -L "process(\"./$test.exe\").statement(\"*@*:*\")" 2>@1} output
+
+set seen [dict create]
+set nprobes 0
+foreach line [split $output "\n"] {
+    if {[regexp {statement\("([^@"]+)@([^:"]+):([0-9]+)"\).*pc=\.absolute\+0x([0-9a-fA-F]+)} \
+            $line -> func file lineno addr]} {
+        incr nprobes
+        set pc [format "0x%x" [expr {"0x$addr"}]]
+        if {[file tail $file] == "$test.cc"} {
+            dict lappend seen $pc $lineno
+        }
+    }
+}
+
+set multiview_pcs 0
+set bad ""
+dict for {key linenos} $expected {
+    if {![string match "*|$test.cc" $key]} { continue }
+    set pc [lindex [split $key "|"] 0]
+    set uniq [lsort -unique $linenos]
+    if {[llength $uniq] < 2} { continue }
+    incr multiview_pcs
+    set got {}
+    if {[dict exists $seen $pc]} {
+        set got [lsort -unique [dict get $seen $pc]]
+    }
+    verbose -log "pr25972 pc=$pc decodedline=$uniq stap=$got"
+    if {[llength $got] < 2} {
+        append bad "$pc expected one of multiple views ($uniq), got {$got}\n"
+    }
+}
+
+if {$bad != ""} {
+    verbose -log "missing alternative line views:\n$bad"
+    fail "$test (missing alternative line views)"
+} elseif {$multiview_pcs == 0} {
+    verbose -log "no multiple line-table views generated"
+    untested "$test (no multiple line views generated)"
+} elseif {$nprobes == 0} {
+    verbose -log "output:\n$output"
+    fail "$test (no probes listed)"
+} else {
+    pass "$test (listing)"
+}
+
+catch {exec rm -f $test.exe}
