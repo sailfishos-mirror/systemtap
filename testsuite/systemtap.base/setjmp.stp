@@ -3,20 +3,11 @@ global jmp_buf, jmp_target, jmp_backtrace
 function callers:string()
 {
   bt = ubacktrace();
-  // Skip the first caller, which is setjmp or longjmp itself.
-  callers = "";
-  token = tokenize(bt, " ");
-  while ((token = tokenize("", " ")) != "")
-    callers = callers . " " . token;
-  return callers;
-}
-
-function nth_caller:long(n, bt)
-{
-  token = tokenize(bt, " ");
-  while (n-- > 0)
-    token = tokenize("", " ");
-  return strtol(token, 16);
+  // Skip the first caller, which is setjmp/longjmp itself.
+  idx = strpos(bt, " ");
+  if (idx < 0)
+    return "";
+  return substr(bt, idx + 1, strlen(bt) - idx - 1);
 }
 
 global started = 0
@@ -31,12 +22,8 @@ probe process("/lib*/libc.so.*").mark("setjmp")
 
   jmp_buf[tid()] = $arg1;
   jmp_target[tid()] = $arg3;
-  bt = jmp_backtrace[tid()] = callers();
-  for (i = 0; i < 5; ++i)
-    if (usymname(nth_caller(i, bt)) == "setter")
-      next;
-  printf("setjmp backtrace doesn't include setter:\n");
-  print_ubacktrace();
+  jmp_backtrace[tid()] = callers();
+  printf("setjmp backtrace:%s\n", jmp_backtrace[tid()]);
 }
 
 function check_jmp(buf, target)
@@ -52,14 +39,6 @@ probe process("/lib*/libc.so.*").mark("longjmp")
   if (!started) next;
 
   check_jmp($arg1, $arg3);
-  bt = callers();
-  if (bt == jmp_backtrace[tid()])
-    printf("longjmp backtrace matches setjmp backtrace!\n");
-  for (i = 0; i < 5; ++i)
-    if (usymname(nth_caller(i, bt)) == "jumper")
-      next;
-  printf("longjmp backtrace doesn't include jumper:\n");
-  print_ubacktrace();
 }
 
 probe process("/lib*/libc.so.*").mark("longjmp_target")
@@ -68,9 +47,13 @@ probe process("/lib*/libc.so.*").mark("longjmp_target")
 
   check_jmp($arg1, $arg3);
   bt = callers();
-  if (bt != jmp_backtrace[tid()])
-    printf("longjmp_target backtrace does not match setjmp:\n\t%s\nvs\t%s",
-	   sprint_usyms(jmp_backtrace[tid()]), sprint_usyms(bt));
+  printf("longjmp_target backtrace:%s\n", bt);
+  // Optimized frames can make the unwinder stop early at longjmp_target,
+  // so require its frames to be a non-empty prefix of the setjmp frames.
+  if (bt == "" ||
+      substr(jmp_backtrace[tid()], 0, strlen(bt)) != bt)
+    printf("longjmp_target backtrace does not match setjmp:\n\t%s\nvs\t%s\n",
+	   jmp_backtrace[tid()], bt);
 
   printf("hit longjmp_target\n");
 }

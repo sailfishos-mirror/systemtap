@@ -48,8 +48,20 @@ foreach variant [list "" "-DSIGJMP" "-DUNDERJMP"] {
 	}
 
 	if {[installtest_p] && [utrace_p] && [uprobes_p]} {
-	    stap_run3 $this_test -w --ldd $srcdir/$subdir/$test.stp \
-		$testprog ./$testprog -c ./$testprog
+	    set cmd [concat stap -w --ldd $srcdir/$subdir/$test.stp \
+			$testprog ./$testprog -c ./$testprog]
+	    if {[catch {eval exec $cmd 2>@1} res]} {
+		verbose -log "$this_test failed to run: $res"
+		fail $this_test
+	    } else {
+		verbose -log "$this_test output:\n$res"
+		if {[regexp {hit longjmp_target} $res] && \
+		    ![regexp {longjmp env|longjmp target|does not match|doesn't include} $res]} {
+		    pass $this_test
+		} else {
+		    fail $this_test
+		}
+	    }
 	} else {
 	    untested $this_test
 	}
