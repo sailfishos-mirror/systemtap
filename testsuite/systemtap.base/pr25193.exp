@@ -1,0 +1,80 @@
+set test "pr25193"
+
+# An instruction can have multiple line-table views from different source files
+# (e.g. an inlined function from a header).  Each probe listed by stap must use
+# a file:line pair that actually exists at that PC in the line table.
+
+set srcfile "$srcdir/$subdir/$test.cc"
+set test_flags "compiler=g++ additional_flags=-g additional_flags=-O2"
+set res [target_compile $srcfile $test.exe executable "$test_flags"]
+if { $res != "" } {
+    verbose "target_compile failed: $res" 2
+    fail "$test compile"
+    untested "$test"
+    return
+}
+pass "$test compile"
+
+set phdrs ""
+catch {exec readelf -l ./$test.exe} phdrs
+set load_base 0
+foreach line [split $phdrs "\n"] {
+    if {[regexp {^\s*LOAD\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)} $line -> off vaddr]} {
+        set load_base [expr {$vaddr - $off}]
+        break
+    }
+}
+
+set decoded ""
+catch {exec readelf --debug-dump=decodedline ./$test.exe} decoded
+set allowed [dict create]
+set curfile ""
+foreach line [split $decoded "\n"] {
+    set line [string trim $line]
+    if {$line == ""} { continue }
+    if {[regexp {^(\S.*):$} $line -> f]} {
+        set curfile $f
+        continue
+    }
+    if {$curfile != "" && \
+        [regexp {^\S+\s+([0-9]+|-)\s+(0x[0-9a-fA-F]+)} $line -> lineno addr]} {
+        if {$lineno != "-"} {
+            set pc [format "0x%x" [expr {$addr - $load_base}]]
+            dict set allowed "$pc|[file tail $curfile]:$lineno" 1
+        }
+    }
+}
+
+set output ""
+catch {exec stap -v -L "process(\"./$test.exe\").statement(\"*@*:*\")" 2>@1} output
+
+set nprobes 0
+set saw_main 0
+set bad ""
+foreach line [split $output "\n"] {
+    if {[regexp {statement\("([^@"]+)@([^:"]+):([0-9]+)"\).*pc=\.absolute\+0x([0-9a-fA-F]+)} \
+            $line -> func file lineno addr]} {
+        incr nprobes
+        set pc [format "0x%x" [expr {"0x$addr"}]]
+        set key "$pc|[file tail $file]:$lineno"
+        verbose -log "pr25193 probe: $func@[file tail $file]:$lineno pc=$pc allowed=[dict exists $allowed $key]"
+        if {$func == "main" && [string match "*$test.cc" $file]} {
+            set saw_main 1
+        }
+        if {![dict exists $allowed $key]} {
+            append bad "$line\n"
+        }
+    }
+}
+
+if {$bad != ""} {
+    verbose -log "probes with file:line not present at PC:\n$bad"
+    fail "$test (mismatched file/line pairing)"
+} elseif {$nprobes < 2 || !$saw_main} {
+    verbose -log "output:\n$output"
+    fail "$test (missing expected probes)"
+} else {
+    pass "$test (listing)"
+}
+
+catch {exec rm -f $test.exe}

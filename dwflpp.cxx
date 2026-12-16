@@ -2325,7 +2325,7 @@ dwflpp::iterate_over_srcfile_lines<void>(char const * srcfile,
                                          enum lineno_t lineno_type,
                                          base_func_info_map_t& funcs,
                                          void (* callback) (Dwarf_Addr,
-                                                            int, void*),
+                                                            int, const char*, void*),
                                          bool has_nearest,
                                          void *data)
 {
@@ -2428,9 +2428,10 @@ dwflpp::iterate_over_srcfile_lines<void>(char const * srcfile,
         {
           int lineno = DWARF_LINENO(*line);
           Dwarf_Addr addr = DWARF_LINEADDR(*line);
+          const char *file = DWARF_LINESRC(*line);
           bool is_new_addr = probed_addrs.insert(addr).second;
           if (is_new_addr)
-            callback(addr, lineno, data);
+            callback(addr, lineno, file, data);
         }
     }
   // No LRs found at the wanted lineno. So let's suggest other ones if user was

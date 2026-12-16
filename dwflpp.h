@@ -556,7 +556,7 @@ struct dwflpp
                                    enum lineno_t lineno_type,
                                    base_func_info_map_t& funcs,
                                    void (*callback) (Dwarf_Addr,
-                                                     int, T*),
+                                                     int, const char*, T*),
                                    bool has_nearest,
                                    T *data)
     {
@@ -566,7 +566,7 @@ struct dwflpp
                                        lineno_type,
                                        funcs,
                                        (void (*)(Dwarf_Addr,
-                                                 int, void*))callback,
+                                                 int, const char*, void*))callback,
                                        has_nearest,
                                        (void*)data);
     }
@@ -1024,7 +1024,7 @@ dwflpp::iterate_over_srcfile_lines<void>(char const * srcfile,
                                          enum lineno_t lineno_type,
                                          base_func_info_map_t& funcs,
                                          void (* callback) (Dwarf_Addr,
-                                                            int, void*),
+                                                            int, const char*, void*),
                                          bool has_nearest,
                                          void *data);
 template<> void

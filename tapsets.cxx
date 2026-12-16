@@ -2795,7 +2795,8 @@ query_func_info (Dwarf_Addr entrypc,
 }
 
 static void
-query_srcfile_line (Dwarf_Addr addr, int lineno, dwarf_query * q)
+query_srcfile_line (Dwarf_Addr addr, int lineno, const char *srcfile,
+                    dwarf_query * q)
 {
   assert (q->has_statement_str || q->has_function_str);
   assert (q->spec_type == function_file_and_line);
@@ -2808,6 +2809,9 @@ query_srcfile_line (Dwarf_Addr addr, int lineno, dwarf_query * q)
                    "against scope address %#" PRIx64 "\n",
                    dwarf_dieoffset(& i->die),
                    addr);
+
+      if (i->decl_file != srcfile)
+        continue;
 
       if (q->dw.die_has_pc (i->die, addr))
         {
