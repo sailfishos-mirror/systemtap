@@ -7739,6 +7739,21 @@ dump_unwind_tables (Dwfl_Module *m,
   return DWARF_CB_OK;
 }
 
+static uint64_t
+target_address_mask(const systemtap_session& session)
+{
+  const string& arch = session.architecture;
+  if (arch == "i386" || arch == "arm" || arch == "sh")
+    return 0xffffffffULL;
+  if (arch == "x86_64" || arch == "arm64" || arch == "ia64"
+      || arch == "s390" || arch == "powerpc" || arch == "riscv")
+    return ~0ULL;
+  const string& c64 = session.kernel_config["CONFIG_64BIT"];
+  if (!c64.empty())
+    return (c64 == "y") ? ~0ULL : 0xffffffffULL;
+  return ~0ULL;
+}
+
 static void
 dump_unwindsym_cxt_table(systemtap_session& session, ostream& output,
 			 const string& modname, unsigned modindex,
@@ -7799,6 +7814,7 @@ dump_unwindsym_cxt (Dwfl_Module *m,
   void *debug_frame_hdr = c->debug_frame_hdr;
   size_t debug_frame_hdr_len = c->debug_frame_hdr_len;
   Dwarf_Addr debug_frame_off = c->debug_frame_off;
+  uint64_t addr_mask = target_address_mask(c->session);
   void *eh_frame = c->eh_frame;
   void *eh_frame_hdr = c->eh_frame_hdr;
   size_t eh_len = c->eh_len;
@@ -7918,8 +7934,11 @@ dump_unwindsym_cxt (Dwfl_Module *m,
 
 	  Dwarf_Addr dwbias = 0;
 	  dwfl_module_getdwarf (m, &dwbias);
+	  // Prelinked libraries with mismatched debuginfo biases can make this
+	  // difference negative; mask to target word width before emitting.
 	  c->output << ".sec_load_offset = 0x"
-		    << hex << debug_frame_off - dwbias << dec << "\n";
+		    << hex << ((debug_frame_off - dwbias) & addr_mask)
+		    << dec << "\n";
 
 	  c->output << "#else\n";
 	  c->output << ".debug_hdr = NULL,\n";
@@ -7939,7 +7958,8 @@ dump_unwindsym_cxt (Dwfl_Module *m,
               Dwarf_Addr dwbias = 0;
               dwfl_module_getdwarf (m, &dwbias);
               c->output << ".sec_load_offset = 0x"
-                        << hex << debug_frame_off - dwbias << dec << "\n";
+                        << hex << ((debug_frame_off - dwbias) & addr_mask)
+                        << dec << "\n";
               c->output << "#else\n";
             }
 	  c->output << ".sec_load_offset = 0\n";
