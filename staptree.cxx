@@ -426,8 +426,9 @@ void literal_string::print (ostream& o) const
 {
   o << '"';
   for (unsigned i=0; i<value.size(); i++)
-    if (value[i] == '"') // or other escapeworthy characters?
-      o << '\\' << '"';
+    if (value[i] == '"' || value[i] == '\\') // XXX any other escapeworthy?
+      // NB: This is just for -l type listings, not translator .c output
+      o << '\\' << value[i];
     else
       o << value[i];
   o << '"';

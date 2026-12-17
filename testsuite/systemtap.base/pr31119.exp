@@ -1,0 +1,28 @@
+set test "pr31119"
+
+if {[catch {exec go version}]} {
+    untested "$test (go not available)"
+    return
+}
+
+set exe "./$test-go"
+if {[catch {exec go build -gcflags "all=-N -l" -o $exe $srcdir/$subdir/$test.go} res]} {
+    verbose "go build failed: $res" 2
+    untested "$test (go build failed)"
+    return
+}
+
+set exit_code [run_cmd_2way "stap -l 'process(\"./$test-go\").function(\"main.Foo*\")'" out stderr]
+is "$test -l exit code" $exit_code 0
+like "$test -l output has symbol" $out {rate_by_service} "-line"
+
+# The printed probe point must escape backslashes and quotes so that it is
+# valid systemtap syntax again.
+set fd [open "./$test-listed.stp" w]
+puts $fd "probe $out {}"
+close $fd
+set exit_code [run_cmd_2way "stap -p1 './$test-listed.stp'" out2 stderr2]
+is "$test reparsed probe point exit code" $exit_code 0
+is "$test reparsed probe point stderr" $stderr2 ""
+
+catch {exec rm -f $exe ./$test-listed.stp}
