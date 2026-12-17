@@ -239,6 +239,11 @@ sudo -E make installcheck RUNTESTFLAGS="your.exp"
 Read `testsuite/systemtap.log` (or the per-test `.log`): kbuild/gcc stderr in
 captured output can FAIL matchers even when a manual `stap` looks fine.
 
+When porting to a newer pre-release kernel, also update the tested-kernel
+ceiling in `systemtap_session::kernel_version_range()` in `session.cxx`
+(e.g. `"7.4.0-rc4"` → `"7.4.0-rc6"`) so `stap --version` / warnings reflect
+the kernel actually being validated.
+
 ## Anti-patterns
 
 - Blind `KERNEL_VERSION` gates for APIs that enterprise kernels backport
