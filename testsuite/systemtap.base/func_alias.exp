@@ -1,6 +1,5 @@
 set test "func_alias"
 
-if {![utrace_p]} { untested $test; return }
 
 proc run {subtest pp} {
   global test

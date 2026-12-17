@@ -362,32 +362,4 @@ find_typequery_hash (systemtap_session& s, const string& name)
 }
 
 
-string
-find_uprobes_hash (systemtap_session& s)
-{
-  stap_hash h(get_base_hash(s));
-
-  // Hash runtime uprobes paths
-  h.add_path("Uprobes Runtime Path /uprobes ", s.runtime_path + "/linux/uprobes");
-  h.add_path("Uprobes Runtime Path /uprobes2 ", s.runtime_path + "/linux/uprobes2");
-
-  // Add any custom kbuild flags
-  for (unsigned i = 0; i < s.kbuildflags.size(); i++)
-    h.add("Kbuildflags: ", s.kbuildflags[i]);
-
-  // Add any custom --modinfo strings
-  for (unsigned i = 0; i < s.modinfos.size(); i++)
-    h.add("MODULE_INFO: ", s.modinfos[i]);
-
-  // Get the directory path to store our cached module
-  string result, hashdir;
-  h.result(result);
-  if (!create_hashdir(s, result, hashdir))
-    return "";
-
-  create_hash_log(string("uprobes_hash"), h.get_parms(), result,
-                  hashdir + "/uprobes_" + result + "_hash.log");
-  return hashdir + "/uprobes_" + result;
-}
-
 /* vim: set sw=2 ts=8 cino=>4,n-2,{2,^-2,t0,(0,u0,w1,M1 : */

@@ -536,17 +536,6 @@ class stapsh : public remote {
             (rc = send_file(localmodule + ".sgn", remotemodule + ".sgn")))
           return rc;
 
-        if (!s->uprobes_path.empty())
-          {
-            string remoteuprobes = basename(s->uprobes_path.c_str());
-            if ((rc = send_file(s->uprobes_path, remoteuprobes)))
-              return rc;
-
-            if (file_exists(s->uprobes_path + ".sgn") &&
-                (rc = send_file(s->uprobes_path + ".sgn", remoteuprobes + ".sgn")))
-              return rc;
-          }
-
         args = make_run_command(*s, ".", remote_version);
 
         // PR13354: identify our remote index/url
@@ -1158,12 +1147,6 @@ class ssh_legacy_remote : public remote {
               cerr << _F("failed to copy the module signature to %s : rc=%d",
                          host.c_str(), rc) << endl;
           }
-
-        // What about transfering uprobes.ko?  In this ssh "legacy" mode, we
-        // don't the remote systemtap version, but -uPATH wasn't added until
-        // 1.4.  Rather than risking a getopt error, we'll just assume that
-        // this isn't supported.  The remote will just have to provide its own
-        // uprobes.ko in SYSTEMTAP_RUNTIME or already loaded.
 
         // Run the module on the remote.
         if (rc == 0) {

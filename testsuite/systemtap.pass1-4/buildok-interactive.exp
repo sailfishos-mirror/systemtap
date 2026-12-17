@@ -222,9 +222,7 @@ foreach file $interactive_files {
 
         buildok/per-process-syscall.stp -
         buildok/utrace.stp {
-	    # Use setup_kfail UTRACE <target triplet> for systems
-	    # without utrace.
-	    if {$rc == 1 && ![utrace_p]} { setup_kfail UTRACE *-*-*} }
+	}
 
 	buildok/fortyfour.stp -
 	buildok/map_probe_cond.stp -
@@ -232,10 +230,7 @@ foreach file $interactive_files {
 	buildok/pretty-uprobes.stp -
 	buildok/ucontext-symbols-embedded.stp -
 	buildok/ucontext-unwind-embedded.stp {
-	    # Use setup_kfail UPROBES <target triplet> for systems
-	    # without uprobes. (ia64 has utrace, but not uprobes.)
-	    if {$rc == 1 && ![uprobes_p]} { setup_kfail UPROBES *-*-* } }
-
+	}
 	buildok/context-symbols-embedded.stp -
 	buildok/context-unwind-embedded.stp {
 	    # Use setup_kfail UNWIND <target triplet> for systems
@@ -255,9 +250,6 @@ foreach file $interactive_files {
 	    if {$rc != 0 && $effective_uid != 0} {
 		setup_kfail ROOT_ONLY *-*-* }
 
-	    # Use setup_kfail UPROBES <target triplet> for systems
-	    # without uprobes. (ia64 has utrace, but not uprobes.)
-	    if {$rc != 0 && ![uprobes_p]} { setup_kfail UPROBES *-*-* }
 	}
 
 	buildok/hwbkpt.stp {

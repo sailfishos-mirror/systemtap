@@ -234,7 +234,6 @@ public:
   unsigned verbose;
   bool timing;
   bool save_module;
-  bool save_uprobes;
   bool modname_given;
   bool keep_tmpdir;
   // Like make -k for pass 2: keep elaborating after semantic_error,
@@ -254,8 +253,6 @@ public:
   bool need_unwind;
   bool need_symbols;
   bool need_lines;
-  std::string uprobes_path;
-  std::string uprobes_hash;
   bool load_only; // flight recorder mode
   privilege_t privilege;
   bool privilege_set;

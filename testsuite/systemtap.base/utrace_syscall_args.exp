@@ -2,7 +2,6 @@
 
 set test "utrace_syscall_args"
 if {![installtest_p]} { untested "$test"; return }
-if {![utrace_p]} { untested "$test"; return }
 
 # Create a tempory directory.
 if {[catch {exec mktemp -d -t staptestXXXXXX} tmpdir]} {
@@ -30,7 +29,6 @@ for {set i 0} {$i < [arch_compile_flags]} {incr i} {
 
     set testname "${bits}_BIT_UTRACE_SYSCALL_ARGS"
     if {![installtest_p]} { untested $testname; continue }
-    if {![utrace_p]} { untested $testname; continue }
     send_log "Testing ${testname}\n"
 
     # Compile our test program.

@@ -1,7 +1,7 @@
 source $srcdir/$subdir/onthefly_common.tcl
 
 set test "uprobes_onthefly"
-if {![installtest_p] || ![inode_uprobes_p]} {
+if {![installtest_p]} {
    untested "$test"
    return
 }

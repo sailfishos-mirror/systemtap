@@ -145,9 +145,7 @@ proc run_utrace_p5_multi {} {
 }
 
 set TEST_NAME "UTRACE_P5_01"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $end_script $exepath]
@@ -155,9 +153,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_01_cmd"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $end_script $exepath]
@@ -175,9 +171,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_02"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $begin_script $exepath]
@@ -185,9 +179,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_02_cmd"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $begin_script $exepath]
@@ -205,9 +197,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_03"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $syscall_script $exepath]
@@ -215,9 +205,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_04"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $syscall_return_script $exepath]
@@ -225,9 +213,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_05"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $thread_begin_script $multi_exepath]
@@ -236,9 +222,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_05_cmd"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $thread_begin_script $multi_exepath]
@@ -256,9 +240,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_06"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $thread_end_script $multi_exepath]
@@ -267,9 +249,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_06_cmd"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $thread_end_script $multi_exepath]
@@ -287,9 +267,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_07"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     stap_run $TEST_NAME run_utrace_p5_multi $bz6841_script_output \
@@ -297,9 +275,7 @@ if {![utrace_p]} {
 }
 
 set TEST_NAME "UTRACE_P5_08"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $syscall_parms_script "%s"]

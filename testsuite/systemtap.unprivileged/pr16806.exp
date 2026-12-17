@@ -1,7 +1,6 @@
 set test "pr16806"
 
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested $test; return }
 
 set exepath "loop"
 set sopath "libloop.so"
@@ -67,9 +66,6 @@ set script " \
    } \
 "
 
-# If we're on a platform with uprobes not built in, we need to ensure first
-# that it is inserted. Let's run the script once and hope the uprobes.ko stays
-# inserted.
 set rc [catch {eval exec stap -m $modpath -e {$script} -c /bin/true} out]
 if {$rc == 0 && [file exists "$modpath.ko"]} {
    pass "$test ko compile"

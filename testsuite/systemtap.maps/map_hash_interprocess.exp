@@ -8,9 +8,7 @@ set ::result_string {array["foo", 42]: 0x123456789abcdef}
 foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
 	stap_run3 "$test (runtime)" "$script" --runtime=$runtime -c true
-    } elseif {[utrace_p]} {
-	stap_run3 "$test" "$script" -c true
     } else {
-	untested "$test"
+	stap_run3 "$test" "$script" -c true
     }
 }

@@ -2,7 +2,6 @@ set test "lock-pushdown-bugs"
 set testpath "$srcdir/$subdir"
 
 if {! [installtest_p]} { untested $test; return }
-if {! [uretprobes_p]} { untested $test; return }
 
 # --- TEST 1 ---
 

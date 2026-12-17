@@ -19,7 +19,7 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
     untested "$test-$extra_name"
   } else {
     pass "$test-$extra_name (list labels)"
-    if {[installtest_p] && [uprobes_p]} {
+    if {[installtest_p]} {
       set ok 0
       spawn stap $srcdir/$subdir/$test.stp -c ./$test.exe -w
       expect {

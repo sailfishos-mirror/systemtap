@@ -488,8 +488,6 @@ proc report_untested_probes {} {
          {
             if {![callee_probes_p]} {
                setup_kfail CALLEE *-*-*
-            } elseif {![uprobes_p]} {
-               setup_kfail UPROBES *-*-*
             }
          }
 
@@ -499,9 +497,6 @@ proc report_untested_probes {} {
          process(string).function(string).label(string) -
          process(string).library(string).function(string).label(string)
          {
-            if {![uprobes_p]} {
-               setup_kfail UPROBES *-*-*
-            }
          }
 
          process.library(string).function(string).callee(string) -
@@ -517,8 +512,6 @@ proc report_untested_probes {} {
          {
             if {![callee_probes_p]} {
                setup_kfail CALLEE *-*-*
-            } elseif {![uprobes_p]} {
-               setup_kfail UPROBES *-*-*
             }
          }
 
@@ -545,8 +538,6 @@ proc report_untested_probes {} {
          {
             if {![plt_probes_p]} {
                setup_kfail PLT *-*-*
-            } elseif {![uprobes_p]} {
-               setup_kfail UPROBES *-*-*
             }
          }
 
@@ -948,7 +939,7 @@ if {$exepath != ""} {
    stap_list_cmd "process.function(\"foo\").call" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"foo@\[^:\]+:23\"\\\)\\\.call"
 
-   if {[uprobes_p] && [callee_probes_p]} {
+   if {[callee_probes_p]} {
 
       testing_probe {process.function(string).callee(string)}
 
@@ -989,8 +980,6 @@ if {$exepath != ""} {
    stap_list_cmd "process.function(\"inln\").inline" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"inln@\[^:\]+:11\"\\\)\\\.inline"
 
-   if {[uprobes_p]} {
-
       testing_probe {process.function(string).label(string)}
 
       stap_list_cmd "process.function(\"main\").label(\"main_label\")" \
@@ -1004,7 +993,6 @@ if {$exepath != ""} {
 
       stap_list_cmd "process.function(\"main@$test.c:33\").label(\"main_labe?\")" \
          "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"main@\[^:\]+:33\"\\\)\\\.label\\\(\"main_label\"\\\)"
-   }
 
    testing_probe {process.function(string).return}
 
@@ -1044,7 +1032,7 @@ if {$exepath != ""} {
    stap_list_cmd_lib "process.library(\"sopath\").function(\"libfoo\").call" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.library\\\(\"\[^\"\]*$sopath\"\\\)\\\.function\\\(\"libfoo@\[^:\]+:55\"\\\)\\\.call"
 
-   if {[uprobes_p] && [callee_probes_p]} {
+   if {[callee_probes_p]} {
 
       testing_probe {process.library(string).function(string).callee(string)}
 
@@ -1085,8 +1073,6 @@ if {$exepath != ""} {
    stap_list_cmd_lib "process.library(\"sopath\").function(\"libinln\").inline" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.library\\\(\"\[^\"\]*$sopath\"\\\)\\\.function\\\(\"libinln@\[^:\]+:43\"\\\)\\\.inline"
 
-   if {[uprobes_p]} {
-
       testing_probe {process.library(string).function(string).label(string)}
 
       stap_list_cmd_lib "process.library(\"sopath\").function(\"libfoo\").label(\"lib_label\")" \
@@ -1100,7 +1086,6 @@ if {$exepath != ""} {
 
       stap_list_cmd_lib "process.library(\"sopath\").function(\"libfoo@$test.c:58\").label(\"lib_labe?\")" \
          "re:process\\\(\"$exefullpath\"\\\)\\\.library\\\(\"\[^\"\]*$sopath\"\\\)\\\.function\\\(\"libfoo@\[^:\]+:58\"\\\)\\\.label\\\(\"lib_label\"\\\)"
-   }
 
    testing_probe {process.library(string).function(string).return}
 
@@ -1368,7 +1353,7 @@ if {$exepath != ""} {
    stap_list "process($valid_pid).function(\"foo\").call" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"foo@\[^:\]+:23\"\\\)\\\.call"
 
-   if {[uprobes_p] && [callee_probes_p]} {
+   if {[callee_probes_p]} {
 
       testing_probe {process(number).function(string).callee(string)}
 
@@ -1409,8 +1394,6 @@ if {$exepath != ""} {
    stap_list "process($valid_pid).function(\"inln\").inline" \
       "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"inln@\[^:\]+:11\"\\\)\\\.inline"
 
-   if {[uprobes_p]} {
-
       testing_probe {process(number).function(string).label(string)}
 
       stap_list "process($valid_pid).function(\"main\").label(\"main_label\")" \
@@ -1424,7 +1407,6 @@ if {$exepath != ""} {
 
       stap_list "process($valid_pid).function(\"main@$test.c:33\").label(\"main_labe?\")" \
          "re:process\\\(\"$exefullpath\"\\\)\\\.function\\\(\"main@\[^:\]+:33\"\\\)\\\.label\\\(\"main_label\"\\\)"
-   }
 
    testing_probe {process(number).function(string).return}
 

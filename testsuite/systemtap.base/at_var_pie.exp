@@ -38,12 +38,10 @@ foreach runtime [get_runtime_list] {
             $exefile "$stap_path:$exefile:$staprun_path" \
             "$stap_path:$staprun_path" --runtime=$runtime
 
-    } elseif {[uprobes_p]} {
+    } else {
         stap_run3 $test $srcdir/$subdir/at_var_func.stp -c ./$test $exefile \
             "$stap_path:$exefile:$staprun_path" "$stap_path:$staprun_path"
 
-    } else {
-        untested "$test"
     }
 }
 

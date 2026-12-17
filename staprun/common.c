@@ -38,8 +38,6 @@ int rename_mod;
 int attach_mod;
 int delete_mod;
 int load_only;
-int need_uprobes;
-const char *uprobes_path = NULL;
 int daemon_mode;
 off_t fsize_max;
 int fnum_max;
@@ -133,7 +131,6 @@ void parse_args(int argc, char **argv)
 	delete_mod = 0;
         read_stdin = 0;
 	load_only = 0;
-	need_uprobes = 0;
 	daemon_mode = 0;
 	fsize_max = 0;
 	fnum_max = 0;
@@ -146,17 +143,12 @@ void parse_args(int argc, char **argv)
         color_errors = isatty(STDERR_FILENO)
                 && strcmp(getenv("TERM") ?: "notdumb", "dumb");
 
-	while ((c = getopt(argc, argv, "ALu::vihb:t:dc:o:x:N:S:DwRr:VT:C:M:"
+	while ((c = getopt(argc, argv, "ALvihb:t:dc:o:x:N:S:DwRr:VT:C:M:"
 #ifdef HAVE_OPENAT
                            "F:"
 #endif
                         )) != EOF) {
 		switch (c) {
-		case 'u':
-			need_uprobes = 1;
-			if (optarg)
-			  uprobes_path = strdup (optarg);
-			break;
 		case 'v':
 			verbose++;
 			break;
@@ -351,13 +343,12 @@ void parse_args(int argc, char **argv)
 
 void usage(char *prog, int rc)
 {
-	printf(_("\n%s [-v] [-w] [-V] [-h] [-u] [-c cmd ] [-x pid] [-u user] [-A|-L|-d] [-C WHEN]\n"
+	printf(_("\n%s [-v] [-w] [-V] [-h] [-c cmd ] [-x pid] [-u user] [-A|-L|-d] [-C WHEN]\n"
                 "\t[-b bufsize] [-R] [-r N:URI] [-o FILE [-D] [-S size[,N]]] MODULE [module-options]\n"), prog);
 	printf(_("-v              Increase verbosity.\n"
 	"-V              Print version number and exit.\n"
 	"-h              Print this help text and exit.\n"
 	"-w              Suppress warnings.\n"
-	"-u              Load uprobes.ko\n"
 	"-c cmd          Command \'cmd\' will be run and staprun will\n"
 	"                exit when it does.  The '_stp_target' variable\n"
 	"                will contain the pid for the command.\n"

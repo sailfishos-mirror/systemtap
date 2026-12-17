@@ -36,11 +36,9 @@ for {set i 0} {$i < [llength $extra_flags]} {incr i} {
                 stap_run3 "$test ($runtime) $extra_flag" \
                     --runtime=$runtime -w $srcdir/$subdir/large_page.stp \
                     $testprog -c ./$testprog
-            } elseif {[uprobes_p]} {
+            } else {
                 stap_run3 "$test $extra_flag" -w $srcdir/$subdir/large_page.stp \
                     $testprog -c ./$testprog
-            } else {          
-                untested "$test $extra_flag"
             }   
         }   
     } else {        

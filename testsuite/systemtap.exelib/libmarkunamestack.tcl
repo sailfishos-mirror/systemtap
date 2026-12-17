@@ -1,6 +1,5 @@
 # Only run on make installcheck
 if {! [installtest_p]} { untested "libmarkunamestack-$testname"; return }
-if {! [uprobes_p]} { untested "libmarkunamestack-$testname"; return }
 
 # Big jumbo test, for tracking down bugs, use the individual tests.
 

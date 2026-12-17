@@ -7,8 +7,6 @@ set testflags "additional_flags=-g additional_flags=-O"
 
 # Only run on make installcheck and utrace present.
 if {! [installtest_p]} { untested "$test"; return }
-if {! [utrace_p]} { untested "$test"; return }
-if {! [uprobes_p]} { untested "$test"; return }
 
 # We need the execname() trick to work around (the workaround of)
 # PR6964 otherwise we get also the rt_sigactions of stapio. Get

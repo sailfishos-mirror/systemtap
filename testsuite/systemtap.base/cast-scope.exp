@@ -53,11 +53,9 @@ foreach dialect {"" "-std=c++98" "-std=c++03" "-std=c++11" "-std=c++14" "-std=c+
                     }
                     stap_run3 "$test-$extra_name-$runtime" "$stpfile" \
                         -c "./$test-$extra_name.exe 'Hello World!'" --runtime=$runtime
-                } elseif {[uprobes_p]} {
+                } else {
                     stap_run3 "$test-$extra_name" "$stpfile" \
                         -c "./$test-$extra_name.exe 'Hello World!'"
-                } else {
-                    untested "$test-$extra_name"
                 }
             }	    
         } else {

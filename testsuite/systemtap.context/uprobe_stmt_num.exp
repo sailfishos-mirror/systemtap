@@ -5,7 +5,6 @@ set test "uprobe_stmt_num"
 
 # Only run on make installcheck and uprobes present.
 if {! [installtest_p]} { untested "$test"; return }
-if {! [uprobes_p]} { untested "$test"; return }
 
 set testpath  "$srcdir/$subdir"
 set testsrc   "$testpath/$test.c"

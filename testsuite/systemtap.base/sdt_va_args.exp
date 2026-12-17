@@ -60,11 +60,9 @@ if {[installtest_p]} {
 	    stap_run3 "$test $extra_mssg ($runtime)" \
 		--runtime=$runtime -w $srcdir/$subdir/sdt.stp \
 		$testprog -c ./$testprog
-	} elseif {[uprobes_p]} {
+	} else {
 	    stap_run3 "$test $extra_mssg" -w $srcdir/$subdir/sdt.stp \
 		$testprog -c ./$testprog
-	} else {
-	    untested "$test $extra_mssg"
 	}
     }
 } else {

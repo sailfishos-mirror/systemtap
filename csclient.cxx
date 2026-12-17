@@ -312,19 +312,6 @@ compile_server_client::process_response ()
 		  s.module_name = components.back ();
 		  s.module_name.erase(s.module_name.size() - 3);
 		}
-
-	      // If a uprobes.ko module was returned, then make note of it.
-	      string uprobes_ko;
-	      if (backend->server_version < "1.6")
-		uprobes_ko = s.tmpdir + "/server/uprobes.ko";
-	      else
-		uprobes_ko = s.tmpdir + "/uprobes/uprobes.ko";
-
-	      if (file_exists (uprobes_ko))
-		{
-		  s.need_uprobes = true;
-		  s.uprobes_path = uprobes_ko;
-		}
 	    }
 	}
       else if (s.have_script)

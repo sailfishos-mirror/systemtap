@@ -146,7 +146,6 @@ systemtap_session::systemtap_session ():
   monitor_interval = 1;
   read_stdin = false;
   save_module = false;
-  save_uprobes = false;
   modname_given = false;
   keep_tmpdir = false;
   semantic_keep_going = false;
@@ -160,7 +159,6 @@ systemtap_session::systemtap_session ():
   need_unwind = false;
   need_symbols = false;
   need_lines = false;
-  uprobes_path = "";
   load_only = false;
   skip_badvars = false;
   privilege = pr_stapdev;
@@ -350,7 +348,6 @@ systemtap_session::systemtap_session (const systemtap_session& other,
   monitor = other.monitor;
   monitor_interval = other.monitor_interval;
   save_module = other.save_module;
-  save_uprobes = other.save_uprobes;
   modname_given = other.modname_given;
   keep_tmpdir = other.keep_tmpdir;
   semantic_keep_going = other.semantic_keep_going;
@@ -365,7 +362,6 @@ systemtap_session::systemtap_session (const systemtap_session& other,
   need_unwind = false;
   need_symbols = false;
   need_lines = false;
-  uprobes_path = "";
   load_only = other.load_only;
   skip_badvars = other.skip_badvars;
   privilege = other.privilege;
@@ -751,8 +747,6 @@ systemtap_session::usage (int exitcode)
     "              relative to the sysroot.\n"
     "   --suppress-time-limits\n"
     "              disable -DSTP_OVERLOAD, -DMAXACTION, and -DMAXTRYACTION limits\n"
-    "   --save-uprobes\n"
-    "              save uprobes.ko to current directory if it is built from source\n"
     "   --target-namespace=PID\n"
     "              sets the target namespaces pid to PID\n"
 #if HAVE_MONITOR_LIBS
@@ -1663,10 +1657,6 @@ systemtap_session::parse_cmdline (int argc, char * const argv [])
             cerr << _F("Invalid argument '%s' for --prologue-searching.", optarg) << endl;
             return 1;
           }
-          break;
-
-        case LONG_OPT_SAVE_UPROBES:
-          save_uprobes = true;
           break;
 
         case LONG_OPT_TARGET_NAMESPACES:

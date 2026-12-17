@@ -10,7 +10,6 @@ set test "process_resume"
 
 # Only run on make installcheck and if we have utrace
 if {![installtest_p]} { untested "$test"; return }
-if {![utrace_p]} { untested "$test : no kernel utrace support found"; return }
 
 # "load" generation function for stap_run.  It waits a bit, tells the
 # test program to continue and then waits a bit.

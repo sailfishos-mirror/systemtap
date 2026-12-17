@@ -31,7 +31,7 @@ foreach test_name $test_names {
                     stap_run $cur_test_name no_load $output_string --runtime=$runtime $stap_flag $srcdir/$subdir/$test_name.stp $test_val
                 }
 
-            } elseif {[uprobes_p]} {
+            } else {
                 if {$stap_flag == "-DMAXACTION=1"} {
                     spawn stap $stap_flag $srcdir/$subdir/$test_name.stp $test_val
                     expect {
@@ -45,9 +45,6 @@ foreach test_name $test_names {
                     stap_run $test_name no_load $output_string $stap_flag $srcdir/$subdir/$test_name.stp $test_val
                 }
                 
-            } else {
-                untested "$test_name (uprobes)"
-                continue
             }
         }
     }

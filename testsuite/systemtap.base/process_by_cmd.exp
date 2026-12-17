@@ -43,10 +43,8 @@ foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
 	stap_run3 "${test}.stp ($runtime)" \
 	    $srcdir/$subdir/${test}.stp -c ./$test --runtime=$runtime 
-    } elseif {[uretprobes_p]} {
-	stap_run3 ${test}.stp $srcdir/$subdir/${test}.stp -c ./$test
     } else {
-	untested ${test}.stp
+	stap_run3 ${test}.stp $srcdir/$subdir/${test}.stp -c ./$test
     }
 }
 
@@ -60,10 +58,8 @@ foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
 	stap_run3 "${test}2.stp ($runtime)" \
 	    $srcdir/$subdir/${test}2.stp -c ./$test --runtime=$runtime 
-    } elseif {[uprobes_p]} {
-	stap_run3 ${test}2.stp $srcdir/$subdir/${test}2.stp -c ./$test
     } else {
-	untested ${test}2.stp
+	stap_run3 ${test}2.stp $srcdir/$subdir/${test}2.stp -c ./$test
     }
 }
 

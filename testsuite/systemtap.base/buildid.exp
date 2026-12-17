@@ -2,7 +2,6 @@ set test "buildid"
 set bid_stp $srcdir/$subdir/buildid.stp
 
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested "$test (uprobes)"; return }
 
 proc cleanup_handler { verbose } {
     if { $verbose == 0 } {

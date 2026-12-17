@@ -8,7 +8,6 @@ set test_name "uprobe_backtrace"
 
 # Only run on make installcheck and uprobes present.
 if {! [installtest_p]} { untested "$test_name"; return }
-if {! [uretprobes_p]} { untested "$test_name"; return }
 
 set testpath  "$srcdir/$subdir"
 set testsrc   "$testpath/uprobe_stmt_num.c"

@@ -756,8 +756,7 @@ PYTHON3_LIBPYTHON_INSTALLED = $(libdir)/$(notdir $(PYTHON3_LIBPYTHON))
 BUILT_SOURCES = git_version.stamp
 CLEANFILES = git_version.h $(pkglibexec_PROGRAMS)
 GIT_VERSION_CMD = $(SHELL) $(top_srcdir)/git_version.sh
-PHONIES = $(am__append_26) runcheck update-po dist-gzip rpm srpm \
-	uprobes install-uprobes
+PHONIES = $(am__append_26) runcheck update-po dist-gzip rpm srpm
 @BUILD_TRANSLATOR_TRUE@stap_CFLAGS = $(AM_CFLAGS) @PIECFLAGS@ \
 @BUILD_TRANSLATOR_TRUE@	$(am__append_22)
 @BUILD_TRANSLATOR_TRUE@stap_CXXFLAGS = $(AM_CXXFLAGS) @PIECXXFLAGS@ \
@@ -2886,11 +2885,6 @@ update-po:
 	@echo ... regenerate just once ...
 	@echo
 	@echo % $(MAKE) -C `pwd` update-po
-uprobes:
-	$(MAKE) -C $(srcdir)/runtime/uprobes clean default
-install-uprobes:
-	$(MAKE) -C $(DESTDIR)$(pkgdatadir)/runtime/uprobes clean default
-
 .PHONY: $(PHONIES)
 
 dist-gzip:

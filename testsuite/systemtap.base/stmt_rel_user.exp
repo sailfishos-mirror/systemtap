@@ -36,12 +36,9 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
 		${runtime}_kfails $i
 	    }
 	    spawn stap --runtime=$runtime -c ./$test.x -e "probe process(\"./$test.x\").statement(\"Move@$test.c+2\") {printf(\"Move %d\\n\",\$s1)}"
-	} elseif {[uprobes_p]} {
+	} else {
 	    set test_name "$test-$extra_name"
 	    spawn stap -c ./$test.x -e "probe process(\"./$test.x\").statement(\"Move@$test.c+2\") {printf(\"Move %d\\n\",\$s1)}"
-	} else {
-	    untested "$test-$extra_name"
-	    continue
 	}
 
 	set ok 0

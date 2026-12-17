@@ -74,15 +74,12 @@ set subtest "counter"
 
 target_compile $srcdir/$subdir/towers.c $exepath executable "additional_flags=-g"
 
-if {! [uprobes_p]} {
-    untested "$test $subtest"
-} else {
-    spawn $stap_path $srcdir/$subdir/perf03.stp $exepath -c $exepath
+spawn $stap_path $srcdir/$subdir/perf03.stp $exepath -c $exepath
 
-    set ok 0
-    set compile_errors 0
-    set hw_perf_probes 1
-    expect {
+set ok 0
+set compile_errors 0
+set hw_perf_probes 1
+expect {
 	-timeout 180
 	-re {^count main=1\r\n} { incr ok; exp_continue }
 	-re {^count towers=500\r\n} { incr ok; exp_continue }
@@ -102,26 +99,26 @@ if {! [uprobes_p]} {
 	    exp_continue }
 	timeout { fail "$test (timeout)" }
 	eof { }
-    }
-    catch {close}; catch {wait}
+}
+catch {close}; catch {wait}
 
-    spawn $stap_path -W $srcdir/$subdir/perf04.stp $exepath -c $exepath
+spawn $stap_path -W $srcdir/$subdir/perf04.stp $exepath -c $exepath
 
-    expect {
+expect {
 	-timeout 180
 	-re {^count main=1\r\n} { incr ok; exp_continue }
 	timeout { fail "$test (timeout)" }
 	eof { }
-    }
-    catch {close}; catch {wait}
+}
+catch {close}; catch {wait}
 
-    if {$ok == 7 && $compile_errors == 0} {
+if {$ok == 7 && $compile_errors == 0} {
 	pass "$test $subtest"
-    } else {
+} else {
 	fail "$test $subtest ($ok - $compile_errors)"
-    }
+}
 
-    if {! $hw_perf_probes} {
+if {! $hw_perf_probes} {
 	set subtest "counter (sw)"
 	spawn $stap_path $srcdir/$subdir/perf03sw.stp $exepath -c $exepath
 
@@ -161,7 +158,6 @@ if {! [uprobes_p]} {
 	} else {
 	    fail "$test $subtest ($ok - $compile_errors)"
 	}
-    }
 }
 
 set subtest "global"

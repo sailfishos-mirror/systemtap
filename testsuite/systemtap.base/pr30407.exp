@@ -4,7 +4,7 @@ proc test_cleanup {} {
     catch {exec rm -f $test}
 }
 
-if {! [installtest_p] || ! [uretprobes_p]} {
+if {! [installtest_p]} {
   test_cleanup
   untested "$test -p5"
   return

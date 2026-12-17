@@ -17,9 +17,6 @@ foreach runtime [get_runtime_list] {
 	    lappend test "($runtime)"
 	} else {
 	    switch $test {
-		semko/utrace.stp {
-		    # These tests require a system without utrace.
-		    if {[utrace_p]} { untested $test; continue } }
 		semko/twentytwo.stp {
 		    # This test requires a kernel where an inlined
 		    # version of vfs_read() doesn't exist. One does

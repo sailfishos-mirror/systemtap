@@ -79,14 +79,11 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
       set test_name "$test_name-$runtime"
       set cmd [concat stap --runtime=$runtime -d $testso \
 		   -d $testexe -c $testexe $testpath/$test.stp]
-    } elseif {[utrace_p] && [uprobes_p]} {
+    } else {
       # Got to run stap with both the exe and the libraries used as -d
       # args.
       set cmd [concat stap -d $testso -d $testexe -c $testexe \
 		   $testpath/$test.stp]
-    } else {
-      untested "$test_name"
-      continue
     }
     send_log "cmd: $cmd\n"
     catch {eval exec $cmd} res

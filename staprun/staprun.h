@@ -221,13 +221,6 @@ void assert_stap_module_permissions (
   privilege_t *user_credentials __attribute__ ((unused))
 );
 
-void assert_uprobes_module_permissions (
-  const char *module_path __attribute__ ((unused)),
-  int module_fd __attribute__ ((unused)),
-  const void *module_data __attribute__ ((unused)),
-  off_t module_size __attribute__ ((unused)),
-  privilege_t *user_credentials __attribute__ ((unused))
-);
 
 int insert_module(const char *path, const char *special_options,
 		  char **options, assert_permissions_func apf,
@@ -297,8 +290,6 @@ extern int rename_mod;
 extern int attach_mod;
 extern int delete_mod;
 extern int load_only;
-extern int need_uprobes;
-extern const char *uprobes_path;
 extern int daemon_mode;
 extern off_t fsize_max;
 extern int fnum_max;

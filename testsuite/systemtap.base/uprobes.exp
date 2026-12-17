@@ -26,12 +26,6 @@ foreach test [lsort [array names test_array]] {
 	    set rc [stap_run_batch $srcdir/$subdir/${test}.stp \
 			--runtime=$runtime]
 	} else {
-	    if {! [uprobes_p]} {
-		foreach test [lsort [array names test_array]] {
-		    untested "$test -p4"; untested "$test -p5"
-		}
-		continue
-	    }
 	    set rc [stap_run_batch $srcdir/$subdir/${test}.stp]
 	}
 	if {$rc == 0} then {

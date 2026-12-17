@@ -26,7 +26,7 @@ prior Pareto for these drivers; bpf/nonbpf retest after dropping flaky
 | `unprivileged_probes.exp` | ~35s (was 380s) |
 
 Tracepoint onthefly KFAILs under PR17256 unchanged. `uprobes_onthefly`
-UNTESTED here (`inode_uprobes_p` false) — pre-existing gate.
+was UNTESTED here due to a pre-existing gate.
 
 ---
 

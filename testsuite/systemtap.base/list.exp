@@ -13,11 +13,7 @@ proc test_list { test input output_re } {
 }
 
 proc test_uprobes_list { test input output_re } {
-    if {[uprobes_p]} {
-        test_list $test $input $output_re
-    } else {
-        unsupported $test
-    }
+    test_list $test $input $output_re
 }
 
 proc test_plt_list { test input output_re } {

@@ -2,7 +2,6 @@ set test "typedef"
 set testpath "$srcdir/$subdir"
 
 if {! [installtest_p]} { untested $test; return }
-if {! [uprobes_p]} { untested $test; return }
 
 set res [target_compile ${testpath}/${test}.c ./typedef.exe executable "additional_flags=-g additional_flags=-O0"]
 if {$res ne ""} {

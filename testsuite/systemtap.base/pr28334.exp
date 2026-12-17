@@ -1,7 +1,6 @@
 set test "pr28334"
 
 if {! [installtest_p]} { untested "$test"; return }
-if {! [uprobes_p]} { untested "$test"; return }
 
 for {set i 0} {$i < [arch_compile_flags]} {incr i} {
     set bits [arch_compile_flag_bits $i]

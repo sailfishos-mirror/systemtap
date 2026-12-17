@@ -1754,7 +1754,6 @@ forked_passes_0_4 (systemtap_session &s)
           if (rc == 0 && s.last_pass > 4)
             {
               o << s.module_name << endl;
-              o << s.uprobes_path << endl;
             }
           o.flush();
         }
@@ -1768,9 +1767,9 @@ forked_passes_0_4 (systemtap_session &s)
     }
 
   // For passes <= 4, everything was written to cout.
-  // For pass 5, we need the module and maybe uprobes for staprun.
+  // For pass 5, we need the module for staprun.
   if (s.last_pass > 4 && ret.second == 0)
-    ss >> s.module_name >> s.uprobes_path;
+    ss >> s.module_name;
 
   return ret.second;
 }

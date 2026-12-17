@@ -120,13 +120,10 @@ foreach i $sdt_misc_indices {
 	    verbose -log "spawn $stap_path --runtime=$runtime -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath"
 	    spawn $stap_path --runtime=$runtime -c $sup_exepath \
 		$srcdir/$subdir/sdt_misc.stp $sup_exepath
-	} elseif {[uprobes_p]} {
+	} else {
 	    verbose -log "spawn $stap_path -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath"
 	    spawn $stap_path -c $sup_exepath $srcdir/$subdir/sdt_misc.stp \
 		$sup_exepath
-	} else {
-	    untested "$test ${pbtype_mssg}"
-	    continue
 	}
 	set ok 0
 	expect {
@@ -193,7 +190,7 @@ foreach i $sdt_misc_indices {
 	    catch {system "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path --runtime=$runtime $srcdir/$subdir/sdt_misc.stp $loop_exepath >| ,semout ; \
 		/bin/kill -SIGINT \$TEST"}
-	} elseif {[uprobes_p]} {
+	} else {
 	    # This is perhaps a wee bit clumsy
 	    verbose -log "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path $srcdir/$subdir/sdt_misc.stp $loop_exepath >| ,semout ; \
@@ -201,9 +198,6 @@ foreach i $sdt_misc_indices {
 	    catch {system "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path $srcdir/$subdir/sdt_misc.stp $loop_exepath >| ,semout ; \
 		/bin/kill -SIGINT \$TEST"}
-	} else {
-	    untested "$test $pbtype_mssg attach"
-	    continue
 	}
 	
 	set ok 0
@@ -326,12 +320,9 @@ foreach i $sdt_misc_indices {
 		    set test_xtra " ($runtime)"
 		    verbose -log "spawn $stap_path --runtime=$runtime -g -c ./sdt_types.x $srcdir/$subdir/sdt_types.stp ./sdt_types.x # $pbtype_mssg $extra_type_mssg"
 		    spawn $stap_path --runtime=$runtime -g -c ./sdt_types.x $srcdir/$subdir/sdt_types.stp ./sdt_types.x
-		} elseif {[uprobes_p]} {
+		} else {
 		    verbose -log "spawn $stap_path -g -c ./sdt_types.x $srcdir/$subdir/sdt_types.stp ./sdt_types.x # $pbtype_mssg $extra_type_mssg"
 		    spawn $stap_path -g -c ./sdt_types.x $srcdir/$subdir/sdt_types.stp ./sdt_types.x
-		} else {
-		    untested "$test types $test_suffix"
-		    continue
 		}
 		set test_suffix "${pbtype_mssg}${test_xtra} $extra_type_mssg $type_pedantic_mssg"
 
@@ -412,12 +403,9 @@ foreach i $sdt_misc_indices {
 	    set test_xtra " ($runtime)"
 	    verbose -log "spawn $stap_path --runtime=$runtime -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath $sup_sopath"
 	    spawn $stap_path --runtime=$runtime -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath $sup_sopath
-	} elseif {[uprobes_p]} {
+	} else {
 	    verbose -log "spawn $stap_path -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath $sup_sopath"
 	    spawn $stap_path -c $sup_exepath $srcdir/$subdir/sdt_misc.stp $sup_exepath $sup_sopath
-	} else {
-	    untested "$test shared $pbtype_mssg"
-	    continue
 	}
 	set ok 0
 	expect {
@@ -494,7 +482,7 @@ foreach i $sdt_misc_indices {
 	    catch {system "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path --runtime=$runtime $srcdir/$subdir/sdt_misc.stp $loop_exepath $supl_sopath >| ,semout ; \
 		/bin/kill -SIGINT \$TEST"}
-	} elseif {[uprobes_p]} {
+	} else {
 	    # This is perhaps a wee bit clumsy
 	    verbose -log "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path $srcdir/$subdir/sdt_misc.stp $loop_exepath $supl_sopath >| ,semout ; \
@@ -502,9 +490,6 @@ foreach i $sdt_misc_indices {
 	    catch {system "$loop_exepath > ,semclean 2>&1 & TEST=\$! ; \
 		$stap_path $srcdir/$subdir/sdt_misc.stp $loop_exepath $supl_sopath >| ,semout ; \
 		/bin/kill -SIGINT \$TEST"}
-	} else {
-	    untested "$test $pbtype_mssg shared attach"
-	    continue
 	}
 	
 	set ok 0
@@ -555,42 +540,38 @@ foreach i $sdt_misc_indices {
     # 6. Test .mark probe wildcard matching
     
     set ok 0
-    if {[uprobes_p]} {
-	verbose -log "spawn $stap_path -L \"process(\"./sdt_types.x\").mark(\"*\")"
-	spawn $stap_path -L "process(\"./sdt_types.x\").mark(\"*\")"
-	expect {
-	    -timeout 180
-	    -re {mark\(\"[a-z_]+\"\) .arg1:long .arg2:long .arg3:long .arg4:long .arg5:long .arg6:long .arg7:long .arg8:long\n} { incr ok; exp_continue }
-	    -re {mark\(\"[a-z_]+\"\) .arg1:long .arg2:long\n} {
-		incr ok; exp_continue }
-	    -re {mark\(\"[a-z_]+\"\) .arg1:long\n} { incr ok; exp_continue }
-	    -re {mark\(\"[a-z_]+\"\)} { incr ok; exp_continue }
-	    timeout { fail "$test (timeout)" }
-	    eof { }
-	}
-	catch {close}; catch {wait}
+verbose -log "spawn $stap_path -L \"process(\"./sdt_types.x\").mark(\"*\")"
+spawn $stap_path -L "process(\"./sdt_types.x\").mark(\"*\")"
+expect {
+    -timeout 180
+    -re {mark\(\"[a-z_]+\"\) .arg1:long .arg2:long .arg3:long .arg4:long .arg5:long .arg6:long .arg7:long .arg8:long\n} { incr ok; exp_continue }
+    -re {mark\(\"[a-z_]+\"\) .arg1:long .arg2:long\n} {
+	incr ok; exp_continue }
+    -re {mark\(\"[a-z_]+\"\) .arg1:long\n} { incr ok; exp_continue }
+    -re {mark\(\"[a-z_]+\"\)} { incr ok; exp_continue }
+    timeout { fail "$test (timeout)" }
+    eof { }
+}
+catch {close}; catch {wait}
 
-	# PR10245: match the __ one here
-	spawn $stap_path -l "process(\"./sdt_types.x\").mark(\"*-*-*\")"
-	expect {
-	    -timeout 180
-	    -re {mark\(\"[a-z_]+\"\)} { incr ok; exp_continue }
-	    timeout { fail "$test (timeout)" }
-	    eof { }
-	}
-	catch {close}; catch {wait}
-	
-	if { $ok == 53 || $ok == 50 \
-		 || (($ok == 44 || $ok == 41 ) && ([istarget "i*86-*-*"] \
-						       || [istarget "arm*-*-*"]))} {
-	    pass "$test wildcard $pbtype_mssg"
-	} else {
-	    incr fail_count
-	    fail "$test wildcard ($ok) $pbtype_mssg"
-	}
-    } else {
-	untested "$test wildcard $pbtype_mssg"
-    }
+# PR10245: match the __ one here
+spawn $stap_path -l "process(\"./sdt_types.x\").mark(\"*-*-*\")"
+expect {
+    -timeout 180
+    -re {mark\(\"[a-z_]+\"\)} { incr ok; exp_continue }
+    timeout { fail "$test (timeout)" }
+    eof { }
+}
+catch {close}; catch {wait}
+
+if { $ok == 53 || $ok == 50 \
+	 || (($ok == 44 || $ok == 41 ) && ([istarget "i*86-*-*"] \
+					       || [istarget "arm*-*-*"]))} {
+    pass "$test wildcard $pbtype_mssg"
+} else {
+    incr fail_count
+    fail "$test wildcard ($ok) $pbtype_mssg"
+}
     
 } ; # end pbtype_flags
 
@@ -605,12 +586,9 @@ foreach runtime [get_runtime_list] {
 	set test_xtra " ($runtime)"
 	verbose -log "spawn $stap_path --runtime=$runtime -c ./sdt_misc_V3_uprobe.x -e \"probe process(\"./sdt_misc_V3_uprobe.x\").mark(\"test_probe_5\") {printf(\"%s %s %s\\n\", \$\$provider, \$\$name, \$\$parms)}\""
 	spawn $stap_path --runtime=$runtime -c ./sdt_misc_V3_uprobe.x -e "probe process(\"./sdt_misc_V3_uprobe.x\").mark(\"test_probe_3\") {printf(\"%s %s %s\\n\", \$\$provider, \$\$name, \$\$parms)}"
-    } elseif {[uprobes_p]} {
+    } else {
 	verbose -log "spawn $stap_path -c ./sdt_misc_V3_uprobe.x -e \"probe process(\"./sdt_misc_V3_uprobe.x\").mark(\"test_probe_5\") {printf(\"%s %s %s\\n\", \$\$provider, \$\$name, \$\$parms)}\""
 	spawn $stap_path -c ./sdt_misc_V3_uprobe.x -e "probe process(\"./sdt_misc_V3_uprobe.x\").mark(\"test_probe_3\") {printf(\"%s %s %s\\n\", \$\$provider, \$\$name, \$\$parms)}"
-    } else {
-	untested "$test \$\$parms"
-	continue
     }
     set ok 0
     expect {

@@ -5,7 +5,6 @@ set testname usymfileline
 # info for the user program.
 
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested "$test"; return }
 
 # compile the c++ program
 set compile_flags "additional_flags=-g compiler=g++"
@@ -20,9 +19,6 @@ if {$compile_result != ""} {
 }
 
 # check that it can use uprobes
-if {![uprobes_p]} {
-  untested "$testname (uprobes)"
-}
 
 set script {\
 probe process("usymfileline").function("test_method") {\

@@ -37,7 +37,6 @@ if {[istarget s390x-*-*]} {
 
 # Only run on make installcheck and uprobes present.
 if {! [installtest_p]} { untested "$test"; return }
-if {! [uretprobes_p]} { untested "$test"; return }
 
 set res [target_compile ${testpath}/${test}.c ${test} executable "additional_flags=-O2 additional_flags=-g"]
 if { $res != "" } {

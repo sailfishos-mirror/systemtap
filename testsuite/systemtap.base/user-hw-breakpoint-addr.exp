@@ -2,7 +2,6 @@ set test "user-hw-breakpoint-addr"
 set testpath "$srcdir/$subdir"
 
 if {! [installtest_p]} { untested $test; return }
-if {! [uretprobes_p]} { untested $test; return }
 
 # Kernel process.data can fire during the target's execve (BSS / image
 # init).  Dyninst attaches after exec, so it only sees post-exec userspace

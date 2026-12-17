@@ -35,10 +35,8 @@ if { $res != "" } {
 foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
         stap_run3 "$test ($runtime)" $script --runtime=$runtime -c sdt_casm.x
-    } elseif {[uprobes_p]} {
-        stap_run3 $test $script -c ./sdt_casm.x
     } else {
-        untested "$test"
+        stap_run3 $test $script -c ./sdt_casm.x
     }
 }
 

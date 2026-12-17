@@ -52,11 +52,9 @@ foreach runtime [get_runtime_list] {
 	stap_run $test_name wait_5_secs $output --runtime=$runtime \
 	    -e $script -x [exp_pid -i $exe_id]
 
-    } elseif {[uprobes_p]} {
+    } else {
 	stap_run $test_name wait_5_secs $output -e $script \
 	    -x [exp_pid -i $exe_id]
-    } else {
-	untested "$test (uprobes)"
     }
 
     kill -INT -[exp_pid -i $exe_id] 2

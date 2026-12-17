@@ -11,7 +11,6 @@ set test "unprivileged probes"
 # SEMANTIC_ERROR catalog rather than N process starts.
 
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested $test; return }
 
 set unprivileged_probes_full 0
 if {[info exists env(UNPRIVILEGED_PROBES_FULL)] \
@@ -531,16 +530,14 @@ proc test_unrestricted_probes { privilege } {
 	    process(string).library(string).function(number).return -
 	    process(string).library(string).function(string).return
 	    {
-		if {![uretprobes_p]} { setup_kfail URETPROBES *-*-* }
 	    }
 	    process(number).statement(number).absolute.return
 	    {
-		if {![uretprobes_p]} { setup_kfail URETPROBES *-*-* }
-		if {[inode_uprobes_p]} { setup_kfail INODE_UPROBES *-*-* }
+		setup_kfail INODE_UPROBES *-*-*
 	    }
 	    process(number).statement(number).absolute
 	    {
-		if {[inode_uprobes_p]} { setup_kfail INODE_UPROBES *-*-* }
+		setup_kfail INODE_UPROBES *-*-*
 	    }
 	}
 
@@ -817,6 +814,7 @@ if {[llength all_probe_types] > 0} {
 }
 
 # Initialize the expected result of running each kind of probe type with various privilege levels.
+unset -nocomplain allowed
 foreach probe_type $unrestricted_probe_types {
     set allowed($probe_type,stapusr) 1
     set allowed($probe_type,stapsys) 1

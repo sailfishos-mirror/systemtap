@@ -112,9 +112,7 @@ proc make_script {SUBTEST ENABLED MAXTOGGLES TIMER} {
    } elseif {[string match $TIMER "max"]} {
       set max_pps "begin, end, error, kernel.function(\"*@workqueue.c\"), \
                    process.begin, process.end, $kernel_trace"
-      if {[uprobes_p]} {
-         set max_pps "$max_pps, process(\"echo\").function(\"*\")"
-      }
+      set max_pps "$max_pps, process(\"echo\").function(\"*\")"
       set max_pps "$max_pps, \
           netfilter.pf(\"NFPROTO_IPV4\").hook(\"NF_INET_LOCAL_IN\")?, \
           netfilter.pf(\"NFPROTO_IPV4\").hook(\"NF_INET_LOCAL_OUT\")?, \

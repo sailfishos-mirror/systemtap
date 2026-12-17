@@ -20,10 +20,6 @@ proc error_handler { res message } {
 }
 
 if {![installtest_p]} {untested $test; return}
-if {![utrace_p]} {
-    untested "$test"
-    return
-}
 set stap_path $env(SYSTEMTAP_PATH)/stap
 set dpath "[pwd]/sdt_misc_.d"
 set hpath "[pwd]/sdt_misc_.h"
@@ -83,11 +79,8 @@ proc globbing_test { mssg script builddir } {
 		lappend test_name "($runtime)"
 		spawn $stap_path --runtime=$runtime -c $exepath \
 		    $script $exepath "$test_glob"
-	    } elseif {[uretprobes_p]} {
-		spawn $stap_path -c $exepath $script $exepath "$test_glob"
 	    } else {
-		untested "library $test_name $glob $mssg"
-		continue
+		spawn $stap_path -c $exepath $script $exepath "$test_glob"
 	    }
 	    set ok 0
 	    expect {
@@ -136,11 +129,8 @@ foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
 	lappend test_name "($runtime)"
 	spawn $stap_path --ldd -v -v -v -c $exepath -e "probe process(\"$exepath\").library(\"*\").statement(\"baz@sdt_misc.c\") \{printf(\"%s \", pn())\}"
-    } elseif {[uprobes_p]} {
-	spawn $stap_path --ldd -v -v -v -c $exepath -e "probe process(\"$exepath\").library(\"*\").statement(\"baz@sdt_misc.c\") \{printf(\"%s \", pn())\}"
     } else {
-	untested "library $test_name"
-	continue
+	spawn $stap_path --ldd -v -v -v -c $exepath -e "probe process(\"$exepath\").library(\"*\").statement(\"baz@sdt_misc.c\") \{printf(\"%s \", pn())\}"
     }
     set ok 0
     expect {
@@ -169,11 +159,8 @@ foreach runtime [get_runtime_list] {
     if {$runtime != ""} {
 	lappend test_name "($runtime)"
 	spawn $stap_path --runtime=$runtime -c $exepath -e "probe process(\"$exepath\").library(\"$sopath\").function(\"*\").exported \{printf(\"%s \", pp())\}"
-    } elseif {[uprobes_p]} {
-	spawn $stap_path -c $exepath -e "probe process(\"$exepath\").library(\"$sopath\").function(\"*\").exported \{printf(\"%s \", pp())\}"
     } else {
-	untested "library $test_name"
-	continue
+	spawn $stap_path -c $exepath -e "probe process(\"$exepath\").library(\"$sopath\").function(\"*\").exported \{printf(\"%s \", pp())\}"
     }
     set ok 0
     expect {

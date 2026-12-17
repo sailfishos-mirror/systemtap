@@ -3,7 +3,6 @@ set build_dir ""
 set test_progs {"dtrace_clone"}
 
 if {![installtest_p]} { untested $TEST_NAME; return }
-if {![uprobes_p]} { untested $TEST_NAME; return }
 
 source $srcdir/$subdir/test_progs.tcl
 

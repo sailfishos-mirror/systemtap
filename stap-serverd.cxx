@@ -1793,54 +1793,6 @@ handleRequest (const string &requestDirName, const string &responseDirName, stri
   ofs << staprc;
   ofs.close();
 
-  /* If uprobes.ko is required, it will have been built or cache-copied into
-   * the temp directory.  We need to pack it into the response where the client
-   * can find it, and sign, if necessary, for unprivileged users.
-   */
-  string uprobes_ko = new_staptmpdir + "/uprobes/uprobes.ko";
-  if (get_file_size(uprobes_ko) > 0)
-    {
-      /* uprobes.ko is required.
-       *
-       * It's already underneath the stap tmpdir, but older stap clients
-       * don't know to look for it there, so, for these clients, we end up packing uprobes twice
-       * into the zip.  We could move instead of symlink.
-       */
-      string uprobes_response;
-      if (client_version < "1.6")
-	{
-	  uprobes_response = (string)responseDirName + "/uprobes.ko";
-	  rc = symlink(uprobes_ko.c_str(), uprobes_response.c_str());
-	  if (rc != 0)
-	    server_error (_F("Could not link to %s from %s",
-			     uprobes_ko.c_str(), uprobes_response.c_str()));
-	}
-      else
-	uprobes_response = uprobes_ko;
-
-      /* In unprivileged mode, we need a signature on uprobes as well. */
-      if (! pr_contains (privilege, pr_stapdev))
-        {
-          sign_file (cert_db_path, server_cert_nickname(),
-                     uprobes_response, uprobes_response + ".sgn");
-        }
-
-      // Notice we're not giving an error message here if the client
-      // requires signed modules. The error will have been generated
-      // above on the systemtap module itself.
-      if (! mok_fingerprint.empty ())
-	{
-	  if (int rc = mok_sign_file (mok_fingerprint,
-				      mok_path,
-				      kernel_build_tree[kernel_version],
-				      uprobes_response))
-	    client_error (_F("Running sign-file failed, rc = %d", rc), stapstderr);
-	  else
-	    cerr << _F("Module signed with MOK, fingerprint \"%s\"", //
-		       mok_fingerprint.c_str()) << endl;
-	}
-    }
-
   /* Free up all the arg string copies.  Note that the first few were alloc'd
      by wordexp(), which wordfree() frees; others were hand-set to literal strings. */
   wordfree (& words);

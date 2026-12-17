@@ -67,7 +67,7 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
   }
 
   if {$avail} {
-    if {[installtest_p] && [uprobes_p]} {
+    if {[installtest_p]} {
       stap_run3 "$test-$extra_name" $srcdir/$subdir/$test.stp \
 	  -g -c ./$test.exe $test.exe
     } else {

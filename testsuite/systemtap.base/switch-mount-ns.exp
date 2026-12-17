@@ -3,7 +3,6 @@ set testpath "$srcdir/$subdir"
 set work_dir [pwd]
 
 if {! [installtest_p]} { untested $test; return }
-if {! [uretprobes_p]} { untested $test; return }
 
 # --- TEST 1 ---
 

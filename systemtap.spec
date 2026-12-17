@@ -1041,16 +1041,6 @@ exit 0
 %endif
 %endif
 
-%post
-# Remove any previously-built uprobes.ko materials
-(make -C %{_datadir}/systemtap/runtime/uprobes clean) >/dev/null 2>&1 || true
-(/sbin/rmmod uprobes) >/dev/null 2>&1 || true
-
-%preun
-# Ditto
-(make -C %{_datadir}/systemtap/runtime/uprobes clean) >/dev/null 2>&1 || true
-(/sbin/rmmod uprobes) >/dev/null 2>&1 || true
-
 # ------------------------------------------------------------------------
 
 %files

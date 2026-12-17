@@ -50,11 +50,8 @@ foreach runtime [get_runtime_list] {
         }
         set cur_test_name "$test_name ($runtime)"
         stap_run $cur_test_name sleep_twenty_secs $output_string --runtime=$runtime $srcdir/$subdir/${test_script} $pid2
-    } elseif {[uprobes_p]} {
-        stap_run $test_name sleep_twenty_secs $output_string $srcdir/$subdir/${test_script} $pid2        
     } else {
-        untested $test_name
-        continue
+        stap_run $test_name sleep_twenty_secs $output_string $srcdir/$subdir/${test_script} $pid2
     }
 }
 

@@ -329,13 +329,6 @@ compile_pass (systemtap_session& s)
   if (s.runtime_usermode_p())
     return compile_dyninst (s);
 
-  int rc = uprobes_pass (s);
-  if (rc)
-    {
-      s.set_try_server ();
-      return rc;
-    }
-
   // fill in a quick Makefile
   string makefile_nm = s.tmpdir + "/Makefile";
   ofstream o (makefile_nm.c_str());
@@ -825,7 +818,7 @@ compile_pass (systemtap_session& s)
   string module_dir = s.kernel_build_tree;
   string module_dir_makefile = module_dir + "/Makefile";
   struct stat st;
-  rc = stat(module_dir_makefile.c_str(), &st);
+  int rc = stat(module_dir_makefile.c_str(), &st);
   if (rc != 0)
     {
         clog << _F("Checking \" %s \" failed with error: %s\nEnsure kernel development headers & makefiles are installed.",
@@ -847,147 +840,6 @@ compile_pass (systemtap_session& s)
     s.set_try_server ();
   else
     run_pahole (s);
-  return rc;
-}
-
-/*
- * If uprobes was built as part of the kernel build (either built-in
- * or as a module), the uprobes exports should show up.  This is to be
- * as distinct from the stap-built uprobes.ko from the runtime.
- */
-static bool
-kernel_built_uprobes (systemtap_session& s)
-{
-  if (s.runtime_usermode_p())
-    return true; // sort of, via dyninst
-
-  // see also tapsets.cxx:kernel_supports_inode_uprobes()
-  return ((s.kernel_config["CONFIG_ARCH_SUPPORTS_UPROBES"] == "y" && s.kernel_config["CONFIG_UPROBES"] == "y") ||
-          (s.kernel_exports.find("unregister_uprobe") != s.kernel_exports.end()));
-}
-
-static int
-make_uprobes (systemtap_session& s)
-{
-  if (s.verbose > 1)
-    clog << _("Pass 4, preamble: (re)building SystemTap's version of uprobes.")
-	 << endl;
-
-  // create a subdirectory for the uprobes module
-  string dir(s.tmpdir + "/uprobes");
-  if (create_dir(dir.c_str()) != 0)
-    {
-      s.print_warning("failed to create directory for build uprobes.");
-      s.set_try_server ();
-      return 1;
-    }
-
-  // create a simple Makefile
-  string makefile(dir + "/Makefile");
-  ofstream omf(makefile.c_str());
-  omf << "obj-m := uprobes.o" << endl;
-  // RHBZ 655231: later rhel6 kernels' module-signing kbuild logic breaks out-of-tree modules
-  omf << "CONFIG_MODULE_SIG := n" << endl;
-  omf.close();
-
-  // create a simple #include-chained source file
-  string runtimesourcefile(s.runtime_path + "/linux/uprobes/uprobes.c");
-  string sourcefile(dir + "/uprobes.c");
-  ofstream osrc(sourcefile.c_str());
-  osrc << "#include \"" << runtimesourcefile << "\"" << endl;
-
-  // pass --modinfo k=v to uprobes build too
-  for (unsigned i = 0; i < s.modinfos.size(); i++)
-    {
-      const string& mi = s.modinfos[i];
-      size_t loc = mi.find('=');
-      string tag = mi.substr (0, loc);
-      string value = mi.substr (loc+1);
-      osrc << "MODULE_INFO(" << tag << "," << lex_cast_qstring(value) << ");" << endl;
-    }
-
-  osrc.close();
-
-  // make the module
-  vector<string> make_cmd = make_make_cmd(s, dir);
-  int rc = run_make_cmd(s, make_cmd);
-  if (!rc && !copy_file(dir + "/Module.symvers",
-                        s.tmpdir + "/Module.symvers"))
-    rc = -1;
-
-  if (s.verbose > 1)
-    clog << _("uprobes rebuild exit code: ") << rc << endl;
-  if (rc)
-    s.set_try_server ();
-  else
-    s.uprobes_path = dir + "/uprobes.ko";
-  return rc;
-}
-
-static bool
-get_cached_uprobes(systemtap_session& s)
-{
-  s.uprobes_hash = s.use_cache ? find_uprobes_hash(s) : "";
-  if (!s.uprobes_hash.empty())
-    {
-      // NB: We always put uprobes.ko in its own directory, especially so
-      // stap-serverd can more easily locate it.
-      string dir(s.tmpdir + "/uprobes");
-      if (create_dir(dir.c_str()) != 0)
-        return false;
-
-      string cacheko = s.uprobes_hash + ".ko";
-      string tmpko = dir + "/uprobes.ko";
-
-      // The symvers file still needs to go in the script module's directory.
-      string cachesyms = s.uprobes_hash + ".symvers";
-      string tmpsyms = s.tmpdir + "/Module.symvers";
-
-      if (get_file_size(cacheko) > 0 && copy_file(cacheko, tmpko) &&
-          get_file_size(cachesyms) > 0 && copy_file(cachesyms, tmpsyms))
-        {
-          s.uprobes_path = tmpko;
-          return true;
-        }
-    }
-  return false;
-}
-
-static void
-set_cached_uprobes(systemtap_session& s)
-{
-  if (s.use_cache && !s.uprobes_hash.empty())
-    {
-      string cacheko = s.uprobes_hash + ".ko";
-      string tmpko = s.tmpdir + "/uprobes/uprobes.ko";
-      copy_file(tmpko, cacheko);
-
-      string cachesyms = s.uprobes_hash + ".symvers";
-      string tmpsyms = s.tmpdir + "/uprobes/Module.symvers";
-      copy_file(tmpsyms, cachesyms);
-    }
-}
-
-int
-uprobes_pass (systemtap_session& s)
-{
-  if (!s.need_uprobes || kernel_built_uprobes(s))
-    return 0;
-
-  /*
-   * We need to use the version of uprobes that comes with SystemTap.  Try to
-   * get it from the cache first.  If not found, build it and try to save it to
-   * the cache for future reuse.
-   */
-  int rc = 0;
-  if (!get_cached_uprobes(s))
-    {
-      rc = make_uprobes(s);
-      if (!rc)
-        set_cached_uprobes(s);
-    }
-  if (rc)
-    s.set_try_server ();
   return rc;
 }
 
@@ -1059,20 +911,6 @@ make_kernel_run_command (systemtap_session& s, const string& remotedir,
 
   if (s.read_stdin)
     cmd.insert(cmd.end(), "-i");
-
-  if (s.need_uprobes && !kernel_built_uprobes(s))
-    {
-      string opt_u = "-u";
-      if (!s.uprobes_path.empty() &&
-          strverscmp("1.4", version.c_str()) <= 0)
-        {
-          if (remotedir.empty())
-            opt_u.append(s.uprobes_path);
-          else
-            opt_u.append(remotedir + "/" + basename(s.uprobes_path.c_str()));
-        }
-      cmd.push_back(opt_u);
-    }
 
   if (s.load_only)
     cmd.push_back(s.output_file.empty() ? "-L" : "-D");

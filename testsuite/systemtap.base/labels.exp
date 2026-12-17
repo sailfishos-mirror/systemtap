@@ -1,6 +1,5 @@
 set test "labels"
 if {![installtest_p]} {untested $test; return}
-if {![utrace_p]} { untested $test; return }
 
 # Compile a C program to use as the user-space probing target
 set label_srcpath "[pwd]/labels.c"
@@ -115,12 +114,9 @@ foreach runtime [get_runtime_list] {
 	lappend test_name $runtime
 	verbose -log "spawn stap -c $label_exepath $label_stppath --runtime=$runtime"
 	spawn stap -w -c $label_exepath $label_stppath --runtime=$runtime
-    } elseif {[uprobes_p]} {
+    } else {
 	verbose -log "spawn stap -c $label_exepath $label_stppath"
 	spawn stap -w -c $label_exepath $label_stppath
-    } else {
-	untested "$test_name"
-	continue
     }
 
     # Note that the output can come out in a bit different order

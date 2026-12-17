@@ -1188,10 +1188,6 @@ passes_0_4 (systemtap_session &s)
       // See if we can use cached source/module.
       if (get_script_from_cache(s))
         {
-	  // We may still need to build uprobes, if it's not also cached.
-	  if (s.need_uprobes)
-	    rc = uprobes_pass(s);
-
 #if HAVE_NSS
 	  if (s.module_sign_given)
 	    {
@@ -1406,13 +1402,6 @@ passes_0_4 (systemtap_session &s)
 	  copy_file(module_src_path, module_dest_path, s.verbose > 1);
 	}
 
-      // Copy uprobes module to the current directory.
-      if (s.save_uprobes && !s.uprobes_path.empty() && !pending_interrupts)
-        {
-          rc = create_dir("uprobes");
-          if (! rc)
-            copy_file(s.uprobes_path, "uprobes/uprobes.ko", s.verbose > 1);
-        }
     }
   
   PROBE1(stap, pass4__end, &s);

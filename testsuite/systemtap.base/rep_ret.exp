@@ -30,7 +30,7 @@ foreach arch $arches {
     pass "${test}.c compile ${arch}"
   }
 
-  if {[installtest_p] && [uprobes_p]} {
+  if {[installtest_p]} {
     set ok 0
     set warn 0
 

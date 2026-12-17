@@ -1,7 +1,6 @@
 set test "utf_user_trunc"
 
 if {! [installtest_p]} { untested "$test"; return }
-if {! [uprobes_p]} { untested "$test"; return }
 
 # Build emoji character using explicit UTF-8 bytes through a pipe to match actual behavior
 # This ensures consistency across Tcl versions and matches how stap_run2.exp reads output

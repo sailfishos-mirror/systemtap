@@ -560,23 +560,6 @@ check_stap_module_path(const char *module_path, int module_fd)
 }
 
 /*
- * Don't allow path-based authorization for the uprobes module at all.
- * Members of the 'stapusr' group can load a signed uprobes module, but
- * nothing else.  Later we could consider allowing specific paths, like
- * the installed runtime or /lib/modules/...
- *
- * Returns: -1 on errors, 0 on failure, 1 on success.
- */
-static int
-check_uprobes_module_path (
-  const char *module_path __attribute__ ((unused)),
-  int module_fd __attribute__ ((unused))
-)
-{
-  return 0;
-}
-
-/*
  * Obtain the privilege credentials required to load the given module from the module itself.
  *
  * Returns the required credentials if they can be determined or the default safe required
@@ -806,59 +789,6 @@ void assert_stap_module_permissions(
 		err("You are trying to run systemtap as a normal user.\n"
 		    "You should either be root, or be part of "
 		    "group \"stapusr\" and possibly the groups \"stapsys\" or \"stapdev\".\n");
-	}
-
-	exit(-1);
-}
-
-/*
- * Check the user's permissions.  Is he allowed to load the uprobes module?
- *
- * There are several levels of possible permission:
- *
- * 1) root can do anything
- * 2) members of stapdev can do anything
- * 3) members of stapusr can load a uprobes module which has been signed by a
- *    trusted signer
- *
- * It is only an error if all 3 levels of checking fail
- */
-void assert_uprobes_module_permissions(
-  const char *module_path,
-  int module_fd,
-  const void *module_data,
-  off_t module_size,
-  privilege_t *user_credentials
-) {
-  int check_groups_rc;
-  int check_signature_rc;
-  
-	/* Attempt to verify the module against its signature. Return failure
-	   if the module has been tampered with (altered).  */
-	check_signature_rc = check_signature (module_path, module_data, module_size);
-	if (check_signature_rc == MODULE_ALTERED)
-		exit(-1);
-
-	/* root can still load this module.  */
-	if (getuid() == 0) {
-		if (user_credentials)
-			*user_credentials = pr_all;
-		return;
-	}
-
-	/* Members of the groups stapdev and stapusr can still load this module. */
-	check_groups_rc = check_groups (module_path, module_fd, check_signature_rc,
-					check_uprobes_module_path, module_data, module_size,
-					user_credentials);
-	if (check_groups_rc == 1)
-		return;
-
-	/* Check permissions for group membership.  */
-	if (check_groups_rc == -2) {
-		err("You are trying to load the module %s as a normal user.\n"
-		    "You should either be root, or be part of "
-		    "group \"stapusr\" and possibly the groups \"stapsys\" or \"stapdev\".\n",
-		    module_path);
 	}
 
 	exit(-1);

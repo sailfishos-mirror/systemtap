@@ -26,10 +26,8 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
     if {$runtime != ""} {
       stap_compile $test-$extra_name-$runtime 1 "{$script}" \
 	  --runtime=$runtime
-    } elseif {[uprobes_p]} {
-	stap_compile $test-$extra_name 1 "{$script}"
     } else {
-	untested "$test-$extra_name"
+	stap_compile $test-$extra_name 1 "{$script}"
     }
   }
   catch {exec rm $test}

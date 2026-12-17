@@ -33,11 +33,9 @@ for {set i 0} {$i < [all_compile_flags]} {incr i} {
 	if {[info procs ${runtime}_kfails] ne ""} { ${runtime}_kfails $i }
 	stap_run3 "$test-$extra_name-$runtime" $srcdir/$subdir/$test.stp \
 	  -c ./$test.exe --runtime=$runtime
-      } elseif {[uprobes_p]} {
+      } else {
 	stap_run3 "$test-$extra_name" $srcdir/$subdir/$test.stp \
 	  -c ./$test.exe 
-      } else {
-	untested "$test-$extra_name"
       }
     }
   } else {

@@ -31,11 +31,9 @@ foreach runtime [get_runtime_list] {
 
         # Run stap with -x $PID
         stap_run $cur_test_name no_load $output_string --runtime=$runtime $srcdir/$subdir/$test_name.stp -x [exp_pid -i $exe_id]
-    } elseif {[uprobes_p]} {
+    } else {
         # Run stap with -x $PID
         stap_run $test_name no_load $output_string $srcdir/$subdir/$test_name.stp -x [exp_pid -i $exe_id]
-    } else {
-        untested "$test_name (uprobes)"
     }
     kill -INT -[exp_pid -i $exe_id] 2
     catch {close -i $exe_id}

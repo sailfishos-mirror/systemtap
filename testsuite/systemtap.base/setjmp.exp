@@ -47,7 +47,7 @@ foreach variant [list "" "-DSIGJMP" "-DUNDERJMP"] {
 	    }
 	}
 
-	if {[installtest_p] && [utrace_p] && [uprobes_p]} {
+	if {[installtest_p]} {
 	    set cmd [concat stap -w --ldd $srcdir/$subdir/$test.stp \
 			$testprog ./$testprog -c ./$testprog]
 	    if {[catch {eval exec $cmd 2>@1} res]} {

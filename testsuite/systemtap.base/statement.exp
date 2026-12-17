@@ -1,5 +1,4 @@
 set test "statement"
-if {![utrace_p]} { untested "$test"; return }
 
 catch {exec gcc -g -o $test $srcdir/$subdir/$test.c} err
 if {$err == "" && [file exists $test]} {

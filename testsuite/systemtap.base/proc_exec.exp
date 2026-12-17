@@ -97,9 +97,7 @@ if { $res != "" } {
 }
 
 set TEST_NAME "PROC_EXEC_01"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $test_script $fork_exec_exepath $exepath]
@@ -134,9 +132,7 @@ if { $res != "" } {
 }
 
 set TEST_NAME "PROC_EXEC_02"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $test_script $exec_exepath $exepath]
@@ -180,9 +176,7 @@ if { $res != "" } {
 }
 
 set TEST_NAME "PROC_EXEC_03"
-if {![utrace_p]} {
-    untested "$TEST_NAME : no kernel utrace support found"
-} elseif {![installtest_p]} {
+if {![installtest_p]} {
     untested "$TEST_NAME"
 } else {
     set script [format $test_script $thread_exec_exepath $exepath]

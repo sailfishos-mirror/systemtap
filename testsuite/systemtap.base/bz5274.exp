@@ -7,10 +7,6 @@ if {! [installtest_p]} {
     return
 }
 
-if {![uretprobes_p]} {
-    untested "$test -p5"
-    return
-}
 
 if {$arch == "ppc64"} {
     catch {exec gcc -o $test -g -m64 $srcdir/$subdir/$test.c} err

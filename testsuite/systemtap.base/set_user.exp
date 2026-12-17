@@ -2,7 +2,6 @@
 
 set test "set_user"
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested "$test"; return }
 
 set srcfile "$srcdir/$subdir/$test.c"
 set exefile "[pwd]/$test.exe"

@@ -36,12 +36,9 @@ if {[istarget "x86_64-*-*"] || [istarget "i*86-*-*"]} {
 	    set test_xtra " ($runtime)"
 	    verbose -log "spawn $stap_path --runtime=$runtime -c [pwd]/sdt_asm.x $srcdir/$subdir/sdt_asm.stp [pwd]/sdt_asm.x"
 	    spawn $stap_path --runtime=$runtime -c [pwd]/sdt_asm.x $srcdir/$subdir/sdt_asm.stp [pwd]/sdt_asm.x
-	} elseif {[uprobes_p]} {
+	} else {
 	    verbose -log "spawn $stap_path -c [pwd]/sdt_asm.x $srcdir/$subdir/sdt_asm.stp [pwd]/sdt_asm.x"
 	    spawn $stap_path -c [pwd]/sdt_asm.x $srcdir/$subdir/sdt_asm.stp [pwd]/sdt_asm.x
-	} else {
-	    untested "$test asm"
-	    continue
 	}
 	set ok 0
 	set notok 0

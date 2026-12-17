@@ -1,10 +1,6 @@
 set test "uprobe_nd_params"
 if {![installtest_p]} { untested "$test"; return }
 
-if {! [uprobes_p]} {
-    untested "$test (no uprobes support)"
-    return
-}
 
 set test_srcpath "[pwd]/test.c"
 set test_exepath "[pwd]/test"

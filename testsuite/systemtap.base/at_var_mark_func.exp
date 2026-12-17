@@ -16,11 +16,9 @@ foreach runtime [get_runtime_list] {
         stap_run "${test} ($runtime)" wait_5_secs $output_string \
             ${testpath}/${test}.stp "$stap_path" -c $invoke --runtime=$runtime
 
-    } elseif {[uprobes_p]} {
+    } else {
         stap_run "${test}" wait_5_secs $output_string \
             ${testpath}/${test}.stp "$stap_path" -c $invoke
 
-    } else {
-        untested "$test"
     }
 }

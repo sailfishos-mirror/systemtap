@@ -1,6 +1,5 @@
 set test "unprivileged myproc"
 if {![installtest_p]} { untested $test; return }
-if {![uprobes_p]} { untested $test; return }
 
 set exepath "loop"
 set sopath "libloop.so"
@@ -351,7 +350,6 @@ proc myproc_setup_kfails { probe_type } {
 	process(string).function(string).return -
 	process(string).library(string).function(number).return -
 	process(string).library(string).function(string).return {
-	    if {![uretprobes_p]} { setup_kfail URETPROBES *-*-* }
 	}
 	process(number).statement(number).absolute {
 	    # Absolute process probes are unavailable with inode-uprobes.
