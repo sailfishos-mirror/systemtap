@@ -9,5 +9,7 @@ probe begin {
       error("error")
       stp_print_binary(1, 0, 0, 0, 0)
       // ftrace() tested in logging-embedded2.stp
+%( runtime == "kernel" %?
       printk(0,"Zoink!  The paper tape punch is burning chads!")
+%)
 }
