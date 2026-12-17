@@ -42,10 +42,10 @@ enum {
 int main()
 {
     __ioprio_get(IOPRIO_WHO_USER, 0);
-    //staptest// ioprio_get (IOPRIO_WHO_USER, 0) = NNNN
+    //staptest// ioprio_get ([[[[IOPRIO_WHO_USER!!!!0x3]]]], 0) = NNNN
 
     __ioprio_set(IOPRIO_WHO_PROCESS, 0, IOPRIO_PRIO_VALUE(IOPRIO_CLASS_BE, 7));
-    //staptest// ioprio_set (IOPRIO_WHO_PROCESS, 0, IOPRIO_CLASS_BE|7) = NNNN
+    //staptest// ioprio_set ([[[[IOPRIO_WHO_PROCESS!!!!0x1]]]], 0, [[[[IOPRIO_CLASS_BE|7!!!!0x4007!!!!16391]]]]) = NNNN
 
     /* Limits testing */
 
@@ -53,16 +53,16 @@ int main()
     //staptest// ioprio_get (-1, 0) = NNNN
 
     __ioprio_get(IOPRIO_WHO_PGRP, -1);
-    //staptest// ioprio_get (IOPRIO_WHO_PGRP, -1) = NNNN
+    //staptest// ioprio_get ([[[[IOPRIO_WHO_PGRP!!!!0x2]]]], -1) = NNNN
 
     __ioprio_set(-1, 0, IOPRIO_PRIO_VALUE(IOPRIO_CLASS_BE, 7));
-    //staptest// ioprio_set (-1, 0, IOPRIO_CLASS_BE|7) = NNNN
+    //staptest// ioprio_set (-1, 0, [[[[IOPRIO_CLASS_BE|7!!!!0x4007!!!!16391]]]]) = NNNN
 
     __ioprio_set(IOPRIO_WHO_PROCESS, -1, IOPRIO_PRIO_VALUE(IOPRIO_CLASS_BE, 7));
-    //staptest// ioprio_set (IOPRIO_WHO_PROCESS, -1, IOPRIO_CLASS_BE|7) = NNNN
+    //staptest// ioprio_set ([[[[IOPRIO_WHO_PROCESS!!!!0x1]]]], -1, [[[[IOPRIO_CLASS_BE|7!!!!0x4007!!!!16391]]]]) = NNNN
 
     __ioprio_set(IOPRIO_WHO_PROCESS, 0, -1);
-    //staptest// ioprio_set (IOPRIO_WHO_PROCESS, 0, 0x7ffff|NNNN) = NNNN
+    //staptest// ioprio_set ([[[[IOPRIO_WHO_PROCESS!!!!0x1]]]], 0, [[[[0x7|8191!!!!0x7ffff|8191]]]]) = NNNN
 
     return 0;
 }
