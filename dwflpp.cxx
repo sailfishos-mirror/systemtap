@@ -4232,7 +4232,34 @@ dwflpp::translate_base_ref (location_context &ctx, Dwarf_Word byte_size,
 
     case loc_register:
       if (loc->offset != 0)
-	throw SEMANTIC_ERROR (_("cannot handle offset into register"), ctx.e->tok);
+	{
+	  // Extract the requested bytes from within the register value.
+	  // Bound against the target's register width (DWARF address size),
+	  // not the host's.
+	  uint8_t reg_size = 0;
+	  if (ctx.dw && ctx.dw->cu())
+	    {
+	      Dwarf_Die cu_mem;
+	      dwarf_diecu (ctx.dw->cu(), &cu_mem, &reg_size, NULL);
+	    }
+	  if (reg_size == 0)
+	    reg_size = loc->byte_size;
+	  if (loc->offset >= reg_size || loc->offset + byte_size > reg_size)
+	    throw SEMANTIC_ERROR (_("cannot handle offset into register"), ctx.e->tok);
+
+	  target_bitfield *bf = new target_bitfield;
+	  bf->tok = ctx.e->tok;
+	  bf->base = loc->program;
+	  bf->offset = loc->offset * 8;
+	  bf->size = byte_size * 8;
+	  bf->signed_p = signed_p;
+
+	  loc = ctx.new_location(loc_value);
+	  loc->program = bf;
+	  loc->byte_size = byte_size;
+	  ctx.locations.push_back(loc);
+	  return;
+	}
       // The existing program is the value.
       break;
 

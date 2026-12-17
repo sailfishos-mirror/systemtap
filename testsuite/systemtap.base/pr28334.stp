@@ -1,0 +1,3 @@
+probe process("./pr28334").function("mk").return {
+  printf("%d %d %d %d\n", $return->a, $return->b, $return->c, $return->d)
+}

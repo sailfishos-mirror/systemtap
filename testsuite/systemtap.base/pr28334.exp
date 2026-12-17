@@ -1,0 +1,28 @@
+set test "pr28334"
+
+if {! [installtest_p]} { untested "$test"; return }
+if {! [uprobes_p]} { untested "$test"; return }
+
+for {set i 0} {$i < [arch_compile_flags]} {incr i} {
+    set bits [arch_compile_flag_bits $i]
+    set arch_flag [arch_compile_flag $i]
+    set arch_name [arch_compile_flag_name $i]
+    set test_name "$test $arch_name"
+
+    set test_flags "compiler=gcc additional_flags=-g additional_flags=-O0"
+    if {$arch_flag ne ""} {
+        set test_flags "$test_flags $arch_flag"
+    }
+
+    set res [target_compile $srcdir/$subdir/$test.c ./$test executable "$test_flags"]
+    if {$res != ""} {
+        verbose "target_compile failed: $res" 2
+        untested "$test_name compile"
+        continue
+    }
+
+    set ::result_string "-3 -7 -123456 -987654"
+    stap_run3 "$test_name runtime" $srcdir/$subdir/$test.stp -c ./$test
+
+    catch {exec rm -f ./$test}
+}
