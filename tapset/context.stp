@@ -80,7 +80,7 @@ function pp:string ()
  */
 function ppfunc:string ()
 %{ /* pure */ /* unprivileged */ /* stable */
-	char *ptr, *start;
+	const char *ptr, *start;
 
 	/* This is based on the pre-2.0 behavior of probefunc(), but without
 	 * the _stp_snprint_addr fallback, so we're purely pp()-based.

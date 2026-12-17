@@ -100,7 +100,7 @@ function sprint_stack:string(stk:string) { return sprint_syms(stk) }
  */
 function probefunc:string () %( systemtap_v < "2.0" %?
 %{ /* pure */ /* stable */ /* pragma:symbols */
-	char *ptr, *start;
+	const char *ptr, *start;
 
 	STAP_RETVALUE[0] = '\0';
 	start = strstr(CONTEXT->probe_point, "function(\"");
@@ -148,7 +148,7 @@ function probefunc:string () %( systemtap_v < "2.0" %?
  * containing the probe point, if known.
  */
 function probemod:string () %{ /* pure */ /* stable */
-	char *ptr, *start;
+	const char *ptr, *start;
 
 	start = strstr(CONTEXT->probe_point, "module(\"");
 	ptr = start + 8;

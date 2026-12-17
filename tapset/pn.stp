@@ -34,7 +34,7 @@ function pn:string ()
  */
 function pnlabel:string ()
 %{ /* pure */ /* unprivileged */ /* stable */
-	char *ptr, *start;
+	const char *ptr, *start;
 
 	if (!CONTEXT->probe_name) {
 		STAP_RETURN("");
