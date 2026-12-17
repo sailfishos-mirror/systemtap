@@ -4157,6 +4157,15 @@ var_expanding_visitor::visit_functioncall (functioncall* e)
 }
 
 
+// Build a string expression that maps operand through lut.
+// Literals fold; otherwise a synthetic pure function with an if-chain
+// and decimal sprintf fallback for unknown values.
+static expression*
+synthesize_enumname_expression (systemtap_session& sess,
+                                const token* tok,
+                                expression* operand,
+                                const map<int64_t, string>& lut);
+
 struct dwarf_pretty_print
 {
   dwarf_pretty_print (dwflpp& dw, vector<Dwarf_Die>& scopes, Dwarf_Addr pc,
@@ -4416,6 +4425,29 @@ dwarf_pretty_print::recurse_bitfield (Dwarf_Die* start_type, target_symbol* e,
       return;
     }
 
+  if (tag == DW_TAG_enumeration_type)
+    {
+      map<int64_t, string> lut;
+      dw.get_enum_name_map (&type, lut);
+      if (!lut.empty ())
+        {
+          expression* val = NULL;
+          try
+            {
+              val = deref (e);
+            }
+          catch (const semantic_error&)
+            {
+              pf->raw_components.append ("?");
+              return;
+            }
+          pf->raw_components.append ("%s");
+          pf->args.push_back (synthesize_enumname_expression
+                              (dw.sess, e->tok, val, lut));
+          return;
+        }
+    }
+
   Dwarf_Attribute attr;
   Dwarf_Word encoding = (Dwarf_Word) -1;
   dwarf_formudata (dwarf_attr_integrate (&type, DW_AT_encoding, &attr),
@@ -4448,6 +4480,29 @@ void
 dwarf_pretty_print::recurse_base (Dwarf_Die* type, target_symbol* e,
                                   print_format* pf)
 {
+  if (dwarf_tag (type) == DW_TAG_enumeration_type)
+    {
+      map<int64_t, string> lut;
+      dw.get_enum_name_map (type, lut);
+      if (!lut.empty ())
+        {
+          expression* val = NULL;
+          try
+            {
+              val = deref (e);
+            }
+          catch (const semantic_error&)
+            {
+              pf->raw_components.append ("?");
+              return;
+            }
+          pf->raw_components.append ("%s");
+          pf->args.push_back (synthesize_enumname_expression
+                              (dw.sess, e->tok, val, lut));
+          return;
+        }
+    }
+
   Dwarf_Attribute attr;
   Dwarf_Word encoding = (Dwarf_Word) -1;
   dwarf_formudata (dwarf_attr_integrate (type, DW_AT_encoding, &attr),
@@ -6137,9 +6192,6 @@ dwarf_var_expanding_visitor::visit_enum_op (enum_op *e)
 }
 
 
-// Build a string expression that maps operand through lut.
-// Literals fold; otherwise a synthetic pure function with an if-chain
-// and decimal sprintf fallback for unknown values.
 static expression*
 synthesize_enumname_expression (systemtap_session& sess,
                                 const token* tok,

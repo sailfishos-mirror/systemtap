@@ -4,10 +4,14 @@ probe process.function("main")
   printf("sixteen=%s\n", @enumname($sixteen_power))
   printf("unknown=%s\n", @enumname(99, "enum caps"))
   printf("typed=%s\n", @enumname(@enum("C"), "enum caps"))
+  printf("cap_pretty=%s\n", $cap$)
+  printf("sixteen_pretty=%s\n", $sixteen_power$)
 }
 
 probe process.function("main").label("RETURN")
 {
   printf("ordinal=%s\n", @enumname($astruct->ordinal))
   printf("letter=%s\n", @enumname($letter))
+  printf("ordinal_pretty=%s\n", $astruct->ordinal$)
+  printf("unknown_pretty=%s\n", $unknown_cap$)
 }

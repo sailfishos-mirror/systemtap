@@ -40,6 +40,8 @@ main ()
     enum ordinals ordinal = first;
   } astruct;
 
+  enum caps unknown_cap = (enum caps)99;
+
   {
     enum ordinals {first=1,second=2,third=3,fourth=4};
     enum colors {orange=1,green=2,yellow=3};

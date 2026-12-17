@@ -41,14 +41,14 @@ foreach runtime [get_runtime_list] {
     spawn $stap_path --runtime=$runtime $srcdir/$subdir/enumname.stp -c $exepath
     expect {
 	-timeout 180
-	-re "(cap=C|sixteen=sixteen_power_8|unknown=99|typed=C|ordinal=first|letter=a)\r\n" { incr ok; exp_continue }
+	-re "(cap=C|sixteen=sixteen_power_8|unknown=99|typed=C|cap_pretty=C|sixteen_pretty=sixteen_power_8|unknown_pretty=99|ordinal=first|letter=a|ordinal_pretty=first)\r\n" { incr ok; exp_continue }
 	eof { }
     }
     catch {close}; catch {wait}
-    if {$ok == 6} {
+    if {$ok == 10} {
 	pass "$test_type"
     } else {
-	fail "$test_type ($ok/6)"
+	fail "$test_type ($ok/10)"
     }
 }
 

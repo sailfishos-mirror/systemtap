@@ -1,5 +1,9 @@
 * What's new in version 5.7, PRERELEASE
 
+- Pretty-printing DWARF context variables ($foo$, $$vars, $$parms, etc.)
+  now renders enumeration-typed values using their enumerator names, with
+  decimal fallback for values not matching any enumerator.
+
 - New @array_length(expr) operator returns the number of elements in the
   outermost dimension of a DWARF array type at translation time, and new
   @cast_typeof(ptr, expr) operator casts a pointer to the DWARF type of
