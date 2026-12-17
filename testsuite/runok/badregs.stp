@@ -2,10 +2,19 @@
 
 // PR24408
 global errors
+
+%( runtime == "dyninst" %?
+@define expected_errors %( 1 %)
+%:
+@define expected_errors %( 2 %)
+%)
+
 probe oneshot {
-  try { printf("%lx", @kregister(0)) } catch { errors ++ } 
+%( runtime != "dyninst" %?
+  try { printf("%lx", @kregister(0)) } catch { errors ++ }
+%)
   try { printf("%lx", @uregister(0)) } catch { errors ++ }
   // try { printf("%lx", @kregister(-1)) } catch { errors ++ }  // but this -p4 fails on some arches with register_## fns
   // try { printf("%lx", @uregister(-1)) } catch { errors ++ }
 }
-probe end { if (errors == 2) println ("PASS") else error ("FAIL: not enough errors") }
+probe end { if (errors == @expected_errors) println ("PASS") else error ("FAIL: not enough errors") }

@@ -19,10 +19,30 @@
         (err) = __put_user((x), (typeof(x)*)(uintptr_t)(addr))
 
 
+#define check_fetch_register(regs,regno,maxregno,fn) ({		            \
+  if ((regs) == 0 || (regno) < 0 || (regno) > (maxregno)) {		    \
+        snprintf(c->error_buffer, sizeof(c->error_buffer),		    \
+		 STAP_MSG_LOC2C_04); 					    \
+    c->last_error = c->error_buffer;					    \
+    goto deref_fault;							    \
+  }                  							    \
+  fn(regs, regno);	   						    \
+})
+
+#define check_store_register(regs,regno,maxregno,value,fn) do {		    \
+  if ((regs) == 0 || (regno) < 0 || (regno) > (maxregno)) {		    \
+        snprintf(c->error_buffer, sizeof(c->error_buffer),		    \
+		 STAP_MSG_LOC2C_04); 					    \
+    c->last_error = c->error_buffer;					    \
+    goto deref_fault;							    \
+  }                  							    \
+  fn(regs, regno, value);                                                   \
+} while(0)
+
 #define u_fetch_register(regno) \
-  pt_regs_fetch_register(c->uregs, regno)
+  check_fetch_register(c->uregs,regno,pt_regs_maxno,pt_regs_fetch_register)
 #define u_store_register(regno, value) \
-  pt_regs_store_register(c->uregs, regno, value)
+  check_store_register(c->uregs,regno,pt_regs_maxno,value,pt_regs_store_register)
 
 #if defined(__i386__)
 // The kernel's way of getting esp doesn't work as an lvalue
