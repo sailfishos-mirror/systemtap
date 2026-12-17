@@ -1,6 +1,6 @@
 # Do any platform-specific initialize for the 'arch_compile' library.
 proc arch_compile_init {} {
-  global systemtap_arch_compile_flags
+  global systemtap_arch_compile_flags systemtap_arch_compile_flag_list
 
   # RHEL[67] ppc64 systems can build both 64-bit and 32-bit
   # executables. Fedora 24 ppc64 has dropped 32-bit exe support. So,
@@ -42,12 +42,15 @@ proc arch_compile_init {} {
   close $hello_file
 
   set systemtap_arch_compile_flags 0
+  set systemtap_arch_compile_flag_list [list]
 
   puts "Checking for 64-bit support..."
   set flags "compiler=gcc additional_flags=-g"
+  set flag ""
   # GCC on aarch64 doesn't recognize -m64; But it's the default
   if { ![regexp "^(aarch64)$" $::tcl_platform(machine)] } {
-      set flags "$flags additional_flags=-m64"
+      set flag "additional_flags=-m64"
+      set flags "$flags $flag"
   }
   set exe "hello-m64"
   set result [target_compile $source $exe executable $flags]
@@ -55,17 +58,24 @@ proc arch_compile_init {} {
     puts "$platform_machine 64-bit support unavailable"
   } else {
     puts "$platform_machine 64-bit support available"
+    lappend systemtap_arch_compile_flag_list [list $flag m64 64]
     incr systemtap_arch_compile_flags
   }
 
   puts "Checking for $compat_arch_bits-bit support..."
-  set flags "additional_flags=-g compiler=gcc additional_flags=-m$compat_arch_bits"
+  set flag "additional_flags=-m$compat_arch_bits"
+  set flags "additional_flags=-g compiler=gcc $flag"
   set exe "hello-m$compat_arch_bits"
   set result [target_compile $source $exe executable $flags]
   if { $result != "" } {
     puts "$platform_machine $compat_arch_bits-bit support unavailable"
   } else {
     puts "$platform_machine $compat_arch_bits-bit support available"
+    set name "m$compat_arch_bits"
+    if { $compat_arch_bits == 31 } {
+      set name "m31"
+    }
+    lappend systemtap_arch_compile_flag_list [list $flag $name $compat_arch_bits]
     incr systemtap_arch_compile_flags
   }
 
@@ -83,47 +93,19 @@ proc arch_compile_flags {} {
 # Given INDEX starts at zero and should be smaller than the number
 # returned by arch_compile_flags.
 proc arch_compile_flag { INDEX } {
+  global systemtap_arch_compile_flag_list
   if { [arch_compile_flags] == 1 } {
     return ""
   }
-
-  switch $INDEX {
-    0 {
-      return "additional_flags=-m64"
-    }
-    1 {
-      switch -regexp $::tcl_platform(machine) {
-        {^s390x$} { return "additional_flags=-m31" }
-        default { return "additional_flags=-m32" }
-      }
-    }
-  }
+  return [lindex [lindex $systemtap_arch_compile_flag_list $INDEX] 0]
 }
 
 # Name of compile flag to use in generated files or user/test messages.
 # Given INDEX starts at zero and should be smaller than the number
 # returned by arch_compile_flags.
 proc arch_compile_flag_name { INDEX } {
-  if { [arch_compile_flags] == 1 } {
-    switch -regexp $::tcl_platform(machine) {
-      {^(ia64|aarch64|ppc64le|ppc64)$} { return "m64" }
-      {^s390$} { return "m31" }
-      {^mips64$} { return "64" }
-      default { return "m32" }
-    }
-  }
-
-  switch $INDEX {
-    0 {
-      return "m64"
-    }
-    1 {
-      switch -regexp $::tcl_platform(machine) {
-        {^s390x$} { return "m31" }
-        default { return "m32" }
-      }
-    }
-  }
+  global systemtap_arch_compile_flag_list
+  return [lindex [lindex $systemtap_arch_compile_flag_list $INDEX] 1]
 }
 
 # Number of bits for compile flag for use in generated files or
@@ -132,18 +114,9 @@ proc arch_compile_flag_name { INDEX } {
 # Given INDEX starts at zero and should be smaller than the number
 # returned by arch_compile_flags.
 proc arch_compile_flag_bits { INDEX } {
+  global systemtap_arch_compile_flag_list
   # Notice that even though s390/s390x is 31 bits, we'll call it 32.
-  if { [arch_compile_flags] == 1 } {
-    switch -regexp $::tcl_platform(machine) {
-      {^(ia64|aarch64|ppc64le|ppc64|mips64|s390x)$} { return 64 }
-      default { return 32 }
-    }
-  }
-
-  switch $INDEX {
-    0 { return 64 }
-    1 { return 32 }
-  }
+  return [lindex [lindex $systemtap_arch_compile_flag_list $INDEX] 2]
 }
 
 # Number of different combinations of compile flags.
