@@ -55,31 +55,23 @@ proc test_stmt_rel { function } {
    global test
 
    set valid_linenos [collect_valid_linenos $function]
-   set last_valid_lineno [lindex [lsort -integer $valid_linenos] end]
    if {[llength $valid_linenos] == 0} {
       fail "$test ($function - no valid linenos in $function)"
       return
    }
 
    set decl_line [get_function_decl_line $function]
-   set max_valid_rel [expr $last_valid_lineno - $decl_line]
 
-   set valid_rel_linenos ""
-   foreach rel [exec seq 0 $max_valid_rel] {
-      if {[is_valid_rel_lineno $function $decl_line $rel]} {
-         lappend valid_rel_linenos [expr $decl_line + $rel]
-      }
-   }
-
-   foreach lineno $valid_linenos {
+   foreach lineno [lsort -integer -unique $valid_linenos] {
       # Negative relative offsets aren't supported; line records below the
       # declaration line can come from inlined functions in the same file.
       if {$lineno < $decl_line} {
          continue
       }
-      if {[lsearch -integer -exact $valid_rel_linenos $lineno] < 0} {
-         fail "$test ($function - lineno not in rel)"
-         verbose -log "wildcard lineno $lineno not in rel linenos: $valid_rel_linenos"
+      set rel [expr {$lineno - $decl_line}]
+      if {![is_valid_rel_lineno $function $decl_line $rel]} {
+         fail "$test ($function - lineno $lineno not in rel)"
+         verbose -log "wildcard lineno $lineno not found via rel +$rel"
          return
       }
    }
