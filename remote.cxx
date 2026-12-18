@@ -445,10 +445,17 @@ class stapsh : public remote {
 
     static bool is_valid_data_cmd(const vector<string>& cmd)
       {
+        if (cmd.size() < 3)
+          return false;
+
         bool err = false;
 
         err = err || (cmd[0] != "data");
         err = err || (cmd[1] != "stdout" && cmd[1] != "stderr");
+
+        if (!err && (cmd[2].empty()
+                     || cmd[2].find_first_not_of("0123456789") != string::npos))
+          err = true;
 
         if (!err) // try to cast as size_t
           try { lex_cast<size_t>(cmd[2]); }
