@@ -197,6 +197,10 @@ Writing handlers, in the order the translator complains:
 - Check whether the running kernel already carries the upstream commit
   (`git tag --contains HASH`) before concluding the handler is broken: on a
   fixed kernel the marking branch should stay quiet, which is the right answer.
+- Need a compile-time DWARF array bound (e.g. a ring size like
+  `NR_MSG_FRAG_IDS` from `$dst->sg.data`)? Use `@array_length($expr)`
+  (`--compatible=5.7`+, see NEWS / `man stap`) instead of synthesizing a pure
+  embedded-C `sizeof` helper or hardcoding an architecture-dependent constant.
 
 Worth considering on top of the fix: `printf` the suspicious input while
 triaging (`printf("check buffer %s\n", $buf)`), `system("logger ...")` to leave

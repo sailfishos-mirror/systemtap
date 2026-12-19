@@ -178,6 +178,10 @@ scripts that may still be parsed with an older `--compatible` level.
 `"foo" . "bar"`. Plain context variables are numeric-like, so use `$$foo` or
 `user_string($foo)` / `kernel_string($foo)` when you need a string operand.
 
+For compile-time DWARF array bounds, use `@array_length($expr)` rather than
+embedded-C `sizeof` helpers or hardcoded constants.  (`--compatible=5.7`;
+see NEWS / `man stap`.)
+
 Both spellings now work for context-variable expressions:
 
 ```stp
