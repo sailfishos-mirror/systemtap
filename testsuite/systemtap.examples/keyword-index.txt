@@ -1047,6 +1047,13 @@ keywords: security guru
   only
 
 
+security-band-aids/cve-2026-145930.stp - cve-2026-145930 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only
+
+
 security-band-aids/cve-2026-15176.stp - cve-2026-15176 security band-aid
 keywords: security guru
 
@@ -3539,6 +3546,13 @@ keywords: security guru
 
 
 security-band-aids/cve-2026-143952.stp - cve-2026-143952 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only
+
+
+security-band-aids/cve-2026-145930.stp - cve-2026-145930 security band-aid
 keywords: security guru
 
   EXPERIMENTAL emergency security band-aid, for reference/education
