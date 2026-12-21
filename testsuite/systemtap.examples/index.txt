@@ -2100,6 +2100,13 @@ keywords: security guru
   php-fpm 8.5.12~RC1 vs 8.5.12.
 
 
+security-band-aids/cve-2026-125632.stp - cve-2026-125632 security band-aid
+keywords: security guru
+
+  EXPERIMENTAL emergency security band-aid, for reference/education
+  only
+
+
 security-band-aids/cve-2026-136270.stp - cve-2026-136270 security band-aid
 keywords: security guru
 
