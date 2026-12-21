@@ -726,15 +726,6 @@ struct uprobe_derived_probe: public dwarf_derived_probe
                         dwarf_query & q,
                         Dwarf_Die* scope_die);
 
-  // alternate constructor for process(PID).statement(ADDR).absolute
-  uprobe_derived_probe (probe *base,
-                        probe_point *location,
-                        int pid,
-                        Dwarf_Addr addr,
-                        bool has_return):
-    dwarf_derived_probe(base, location, addr, has_return), pid(pid)
-  {}
-
   void join_group (systemtap_session& s);
 
   void emit_privilege_assertion (translator_output*);
@@ -11661,35 +11652,6 @@ uprobe_derived_probe::emit_perf_read_handler (systemtap_session &s,
     }
 }
 
-struct uprobe_builder: public derived_probe_builder
-{
-  uprobe_builder() {}
-  virtual vector<derived_probe *> build(systemtap_session & sess,
-		     probe * base,
-		     probe_point * location,
-		     literal_map_t const & parameters)
-  {
-    vector<derived_probe *> finished_results;
-    int64_t process, address;
-
-    if (kernel_supports_inode_uprobes(sess))
-      throw SEMANTIC_ERROR (_("absolute process probes not available [man error::inode-uprobes]"));
-
-    bool b1 = get_param (parameters, TOK_PROCESS, process);
-    (void) b1;
-    bool b2 = get_param (parameters, TOK_STATEMENT, address);
-    (void) b2;
-    bool rr = has_null_param (parameters, TOK_RETURN);
-    assert (b1 && b2); // by pattern_root construction
-
-    finished_results.push_back(new uprobe_derived_probe(base, location, process, address, rr));
-    return finished_results;
-  }
-
-  virtual string name() { return "uprobe builder"; }
-};
-
-
 void
 uprobe_derived_probe_group::emit_module_maxuprobes (systemtap_session& s)
 {
@@ -11820,14 +11782,12 @@ uprobe_derived_probe_group::emit_module_utrace_decls (systemtap_session& s)
           if (p->pid != 0)
             s.op->line() << " .pid=" << p->pid << ",";
 	  
-          if (p->section == "") // .statement(addr).absolute
-            s.op->line() << " .callback=&stap_uprobe_process_found,";
-          else if (p->section == ".absolute") // proxy for ET_EXEC -> exec()'d program
+          if (p->section == ".absolute") // proxy for ET_EXEC -> exec()'d program
             {
               s.op->line() << " .procname=" << lex_cast_qstring(p->module) << ",";
               s.op->line() << " .callback=&stap_uprobe_process_found,";
             }
-	  else if (p->section != ".absolute") // ET_DYN
+	  else // ET_DYN
             {
 	      // XXX: process("buildid").library("buildid") not supported?
 	      if (p->has_library)
@@ -12168,8 +12128,7 @@ uprobe_derived_probe_group::emit_module_inode_decls (systemtap_session& s)
       if (p->pid != 0)
 	s.op->line() << " .pid=" << p->pid << ",";
       
-      if (p->section == "" ||         // .statement(addr).absolute  XXX?
-	  p->section == ".absolute")  // ET_EXEC
+      if (p->section == ".absolute")  // ET_EXEC
 	{
 	  s.op->line() << " .callback=&stapiu_process_found,";
 	  if (!p->build_id_val.empty())
@@ -12184,7 +12143,7 @@ uprobe_derived_probe_group::emit_module_inode_decls (systemtap_session& s)
 	      s.op->line() << " .procname=" << lex_cast_qstring(p->module) << ",";
 	    }
 	}
-      else if (p->section != ".absolute") // ET_DYN
+      else // ET_DYN
 	{
 	  // XXX: process("buildid1").library("buildid2") probably not quite right yet
 	  
@@ -12197,7 +12156,7 @@ uprobe_derived_probe_group::emit_module_inode_decls (systemtap_session& s)
       // for shared library probing, we need to configure the stapiu_consumer
       // rather than (just) the stapiu_consumer.finder (which deals with
       // tasks only).
-      if (p->section != "" && p->section != ".absolute") // shared library or similar
+      if (p->section != ".absolute") // shared library or similar
 	{
 	  if (p->build_id_val.empty())
 	    s.op->line() << " .solib_pathname=" << lex_cast_qstring(p->module) << ",";
@@ -17592,16 +17551,6 @@ register_standard_tapsets(systemtap_session & s)
 
   // dwarf-based kprobe/uprobe parts
   dwarf_derived_probe::register_patterns(s);
-
-  // XXX: user-space starter set
-  s.pattern_root->bind_num(TOK_PROCESS)
-    ->bind_num(TOK_STATEMENT)->bind(TOK_ABSOLUTE)
-    ->bind_privilege(pr_all)
-    ->bind(new uprobe_builder ());
-  s.pattern_root->bind_num(TOK_PROCESS)
-    ->bind_num(TOK_STATEMENT)->bind(TOK_ABSOLUTE)->bind(TOK_RETURN)
-    ->bind_privilege(pr_all)
-    ->bind(new uprobe_builder ());
 
   // kernel tracepoint probes (header/tracequery DWARF)
   s.pattern_root->bind(TOK_KERNEL)->bind_str(TOK_TRACE)

@@ -541,12 +541,6 @@ proc report_untested_probes {} {
             }
          }
 
-         process(number).statement(number).absolute -
-         process(number).statement(number).absolute.return
-         {
-            setup_kfail INODE_UPROBES *-*-*
-         }
-
          timer.profile.tick
          {
             setup_kfail TIMER_HOOK *-*-*

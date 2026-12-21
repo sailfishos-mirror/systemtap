@@ -20,13 +20,6 @@ upgrade your kernel, consider using
 .IR process.statement() 
 probes placed on source line numbers at the function's return statements.
 
-.TP
-function.statement.absolute probes
-In utrace-equipped kernels, systemtap made it possible to address probes
-by literal addresses in the process virtual memory address space.  The 
-new inode-uprobes does not have this capability.
-
-
 .SH SEE ALSO
 .nh
 .nf

@@ -1360,17 +1360,6 @@ To run, this script requires debugging information for the named
 program and utrace support in the kernel. If you see a "pass 4a-time"
 build failure, check that your kernel supports utrace.
 
-\subsubsection{Absolute variant}
-\label{sec:absolutevariant}
-A non-symbolic probe point such as
-\texttt{process(PID).statement(ADDRESS).absolute} is analogous to
-\newline\texttt{kernel.statement(ADDRESS).absolute} in that both use
-raw, unverified virtual addresses and provide no \texttt{\$variables}.
-The target \texttt{PID} parameter must identify a running process and
-\texttt{ADDRESS} must identify a valid instruction address.  All
-threads of the listed process will be probed.  This is a guru mode
-probe.
-
 \subsubsection{Process probe paths}
 \label{sec:paths}
 For all process probes, \texttt{PATH} names refer to executables that

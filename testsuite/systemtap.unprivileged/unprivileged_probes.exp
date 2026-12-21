@@ -136,8 +136,6 @@ set unrestricted_probe_types [list \
   "process.thread.end" \
   "process(number).begin" \
   "process(number).end" \
-  "process(number).statement(number).absolute" \
-  "process(number).statement(number).absolute.return" \
   "process(number).syscall" \
   "process(number).syscall.return" \
   "process(number).thread.begin" \
@@ -530,14 +528,6 @@ proc test_unrestricted_probes { privilege } {
 	    process(string).library(string).function(number).return -
 	    process(string).library(string).function(string).return
 	    {
-	    }
-	    process(number).statement(number).absolute.return
-	    {
-		setup_kfail INODE_UPROBES *-*-*
-	    }
-	    process(number).statement(number).absolute
-	    {
-		setup_kfail INODE_UPROBES *-*-*
 	    }
 	}
 

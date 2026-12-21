@@ -77,8 +77,6 @@ set myproc_probe_types_all [list \
   "process.thread.end" \
   "process(number).begin" \
   "process(number).end" \
-  "process(number).statement(number).absolute" \
-  "process(number).statement(number).absolute.return" \
   "process(number).syscall" \
   "process(number).syscall.return" \
   "process(number).thread.begin" \
@@ -350,13 +348,6 @@ proc myproc_setup_kfails { probe_type } {
 	process(string).function(string).return -
 	process(string).library(string).function(number).return -
 	process(string).library(string).function(string).return {
-	}
-	process(number).statement(number).absolute {
-	    # Absolute process probes are unavailable with inode-uprobes.
-	    setup_kfail INODE_UPROBES *-*-*
-	}
-	process(number).statement(number).absolute.return {
-	    setup_kfail INODE_UPROBES *-*-*
 	}
     }
 }

@@ -174,7 +174,7 @@ python3	procfs
 debuginfod	kernel.statement.absolute
 	kernel.data
 \fBAUTO-GENERATED-DWARF\fP	kprobe.function
-kernel.trace	process.statement.absolute
+kernel.trace
 kernel.tracepoint
 tp_syscall
 kernel.lsm
@@ -470,7 +470,6 @@ process(PID).plt("NAME")
 process(PID).plt("NAME").return
 process(PID).statement("*@FILE.c:123")
 process(PID).statement("*@FILE.c:123").nearest
-process(PID).statement(ADDRESS).absolute
 debuginfod.process("PATH").**
 .ESAMPLE
 (See the USER-SPACE section below for more information on the process
@@ -837,19 +836,7 @@ linux 3.5.  (Various kernel build configuration options need to be
 enabled; systemtap will advise if these are missing.)
 
 .PP
-There are several forms.  First, a non-symbolic probe point:
-.SAMPLE
-process(PID).statement(ADDRESS).absolute
-.ESAMPLE
-is analogous to 
-.IR
-kernel.statement(ADDRESS).absolute
-in that both use raw (unverified) virtual addresses and provide
-no $variables.  The target PID parameter must identify a running
-process, and ADDRESS should identify a valid instruction address.
-All threads of that process will be probed.
-.PP
-Second, non-symbolic user-kernel interface events handled by
+There are several forms.  First, non-symbolic user-kernel interface events handled by
 utrace may be probed:
 .SAMPLE
 process(PID).begin
