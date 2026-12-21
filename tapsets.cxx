@@ -655,6 +655,12 @@ struct dwarf_derived_probe: public generic_kprobe_derived_probe
   interned_string user_lib;
   bool access_vars;
 
+  /* PT_LOAD p_vaddr - p_offset bias for this probe's segment.  Zero for
+     conventional layouts where p_vaddr == p_offset, but nonzero for mold-
+     linked binaries.  Runtime build-id validation subtracts this from
+     relocation - offset to obtain the true load bias. */
+  Dwarf_Addr segment_bias;
+
   void printsig (std::ostream &o) const;
   void printsig_nonest (std::ostream &o) const;
   virtual void join_group (systemtap_session& s);
@@ -1193,6 +1199,35 @@ uprobe_derived_probe::uprobe_derived_probe (interned_string function,
           }
       }
   }
+
+/* Translate an ELF virtual address to the corresponding file offset using
+   the containing PT_LOAD segment.  Also return that segment's p_vaddr -
+   p_offset bias, which maps runtime page-rounded mapping addresses to load
+   bias. */
+static bool
+elf_vaddr_to_file_offset (Elf *elf, Dwarf_Addr vaddr,
+                          Dwarf_Addr *file_offset, Dwarf_Addr *segment_bias)
+{
+  if (elf == NULL)
+    return false;
+
+  for (int i = 0; ; i++)
+    {
+      GElf_Phdr mem;
+      GElf_Phdr *phdr = gelf_getphdr (elf, i, &mem);
+      if (phdr == NULL)
+        break;
+      if (phdr->p_type != PT_LOAD || phdr->p_filesz == 0)
+        continue;
+      if (vaddr >= phdr->p_vaddr && vaddr < phdr->p_vaddr + phdr->p_filesz)
+        {
+          *file_offset = phdr->p_offset + (vaddr - phdr->p_vaddr);
+          *segment_bias = phdr->p_vaddr - phdr->p_offset;
+          return true;
+        }
+    }
+  return false;
+}
 
 static void delete_session_module_cache (systemtap_session& s); // forward decl
 
@@ -7398,7 +7433,8 @@ dwarf_derived_probe::dwarf_derived_probe(interned_string funcname,
     has_library (q.has_library),
     user_path (q.user_path),
     user_lib (q.user_lib),
-    access_vars(false)
+    access_vars(false),
+    segment_bias(0)
 {
   // If we were given a fullpath to a kernel module, then get the simple name
   if (q.has_module && is_fully_resolved(module, q.dw.sess.sysroot, q.dw.sess.sysenv))
@@ -7421,12 +7457,24 @@ dwarf_derived_probe::dwarf_derived_probe(interned_string funcname,
       // by the incoming section value (".absolute" vs. ".dynamic").
       // XXX Assert invariants here too?
 
-      // inode-uprobes needs an offset rather than an absolute VM address.
+      // inode-uprobes needs a file offset rather than an absolute VM address.
       // ditto for userspace runtimes (dyninst)
       if ((kernel_supports_inode_uprobes(q.dw.sess) || q.dw.sess.runtime_usermode_p()) &&
-          section == ".absolute" && addr == dwfl_addr &&
-          addr >= q.dw.foc().module_start && addr < q.dw.foc().module_end)
-        this->addr = addr - q.dw.foc().module_start;
+          addr == dwfl_addr)
+        {
+          Dwarf_Addr elf_bias;
+          Elf *elf = dwfl_module_getelf (q.dw.foc().module, &elf_bias);
+          Dwarf_Addr file_offset;
+          Dwarf_Addr seg_bias;
+          if (elf_vaddr_to_file_offset (elf, addr, &file_offset, &seg_bias))
+            {
+              this->addr = file_offset;
+              this->segment_bias = seg_bias;
+            }
+          else if (section == ".absolute" &&
+                   addr >= q.dw.foc().module_start && addr < q.dw.foc().module_end)
+            this->addr = addr - q.dw.foc().module_start;
+        }
     }
   else
     {
@@ -12173,6 +12221,7 @@ uprobe_derived_probe_group::emit_module_inode_decls (systemtap_session& s)
       
       // add the per-uprobe addresses
       s.op->line() << " .offset=(loff_t)0x" << hex << p->addr << dec << "ULL,";
+      s.op->line() << " .segment_bias=(long)" << p->segment_bias << ",";
       if (p->sdt_semaphore_addr)
         s.op->line() << " .sdt_sem_offset=(loff_t)0x"
                      << hex << p->sdt_semaphore_addr << dec << "ULL,";

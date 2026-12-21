@@ -142,6 +142,11 @@ struct stapiu_consumer {
 
   // The key by which we can match the _stp_module[] element
   const char *module_name;
+
+  // PT_LOAD p_vaddr - p_offset bias for this probe's segment.  Runtime
+  // mapping addresses are page-rounded, so subtracting this from
+  // relocation - offset yields the true ELF load bias.
+  long segment_bias;
   
   struct mutex consumer_lock;
   // a lock to protect lists etc. from iteration/modification; NB: not
@@ -696,7 +701,7 @@ stapiu_change_plus(struct stapiu_consumer* c, struct task_struct *task,
     // NB: this is not really necessary for buildid-based probes,
     // which had this verified already.
     rc = _stp_usermodule_check(task, c->module_name,
-                               relocation - offset);
+                               relocation - offset - c->segment_bias);
     if (rc)
       goto out;
   }
@@ -1120,7 +1125,7 @@ stapiu_mmap_found(struct stap_task_finder_target *tf_target,
       p->tgid = task->tgid;
       p->relocation = addr;
       p->inode = real_inode;
-      p->base = addr-offset; // ... in case caught this during the second mmap
+      p->base = addr-offset-c->segment_bias; // ... in case caught during a later mmap
       spin_lock_irqsave (&c->process_list_lock, flags);
       list_add(&p->process_list, &c->process_list_head);
       spin_unlock_irqrestore (&c->process_list_lock, flags);
