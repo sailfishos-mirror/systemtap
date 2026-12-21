@@ -2581,6 +2581,7 @@ dwflpp::iterate_over_callees<void>(Dwarf_Die *begin_die,
 
   // caller's unwind pc during call (to match against bt for filtering)
   Dwarf_Addr caller_uw_addr;
+  bool have_caller_addr;
 
   Dwarf_Attribute attr;
 
@@ -2639,9 +2640,24 @@ dwflpp::iterate_over_callees<void>(Dwarf_Die *begin_die,
           // the low_pc of the die in either cases is the pc that would
           // show up in a backtrace (inlines are a special case in which
           // the die's low_pc is also the abstract_origin's low_pc = the
-          // 'start' of the inline instance)
-          if (dwarf_lowpc(&die, &caller_uw_addr) != 0
-	      && dwarf_lowpc(&origin, &caller_uw_addr) != 0)
+          // 'start' of the inline instance). DWARF5 call sites instead
+          // carry the return address in DW_AT_call_return_pc.
+          have_caller_addr = false;
+          if (!inlined && dwarf_tag(&die) == DW_TAG_call_site)
+            {
+              if (dwarf_attr(&die, DW_AT_call_return_pc, &attr) != NULL
+                  && dwarf_formaddr(&attr, &caller_uw_addr) == 0)
+                have_caller_addr = true;
+            }
+          if (!have_caller_addr
+              && dwarf_lowpc(&die, &caller_uw_addr) == 0)
+            have_caller_addr = true;
+          if (!have_caller_addr
+              && dwarf_lowpc(&origin, &caller_uw_addr) == 0)
+            have_caller_addr = true;
+          if (!have_caller_addr && inlined)
+            have_caller_addr = die_entrypc(&die, &caller_uw_addr);
+          if (!have_caller_addr)
             continue;
 
           if (inlined)

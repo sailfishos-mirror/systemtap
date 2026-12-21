@@ -1014,7 +1014,7 @@ struct dwarf_query : public base_query
   // where the callee is found. Specifies multiple callers. E.g. when a callee
   // at depth 2 is found, callers[1] has the addr of the caller, and callers[0]
   // has the addr of the caller's caller.
-  stack<Dwarf_Addr> *callers;
+  stack<Dwarf_Addr> callers;
 
   // Deferred target-var / $$parms expansion for concurrent finish after
   // a single wildcard match walk (re-entering build per PC is far slower).
@@ -1354,7 +1354,7 @@ dwarf_query::dwarf_query(probe * base_probe,
 			 interned_string user_lib)
   : base_query(dw, params), results(results), base_probe(base_probe),
     base_loc(base_loc), user_path(user_path), user_lib(user_lib),
-    resolved_library(false), callers(NULL),
+    resolved_library(false),
     deferring_var_expand(false),
     collecting_fanout(false),
     plant_builder(NULL),
@@ -2095,6 +2095,8 @@ dwarf_query::can_plant_async () const
     && stap_nthreads () > 1
     && !has_return
     && !has_absolute
+    && !has_callee
+    && !has_callees_num
     && tls_plant_results == NULL;
 #else
   return false;
@@ -2713,8 +2715,9 @@ query_callee (base_func_info& callee,
   q->replace_probe_point_component_arg(TOK_CALLEES, TOK_CALLEE, canon_callee);
   q->replace_probe_point_component_arg(TOK_CALLEE, canon_callee);
 
-  // Pass on the callers we'll need to add checks for
-  q->callers = callers;
+  // Pass on the callers we'll need to add checks for. Copy them because
+  // probe planting may be deferred until after iterate_over_callees returns.
+  q->callers = *callers;
 
   query_statement(callee.name, callee.decl_file,
                   callee.decl_line,
@@ -7554,14 +7557,14 @@ dwarf_derived_probe::dwarf_derived_probe(interned_string funcname,
   // user body is only 'triggered' when called from q.callers[N-1], which
   // itself is called from q.callers[N-2], etc... I.E.
   // callees(N) --> N elements in q.callers --> N checks against [u]stack(0..N-1)
-  if ((q.has_callee || q.has_callees_num) && q.callers && !q.callers->empty())
+  if ((q.has_callee || q.has_callees_num) && !q.callers.empty())
     {
       if (q.sess.verbose > 2)
         clog << _F("adding caller checks for callee %s\n",
                    funcname.to_string().c_str());
 
       // Copy the stack and empty it out
-      stack<Dwarf_Addr> callers(*q.callers);
+      stack<Dwarf_Addr> callers(q.callers);
       for (unsigned level = 1; !callers.empty(); level++,
                                                  callers.pop())
         {
