@@ -1,0 +1,5 @@
+#! stap -p4
+probe process("./uprobe_mold.x").function("target_func").call
+{
+  println("uprobe_mold target_func hit")
+}

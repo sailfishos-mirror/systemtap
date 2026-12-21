@@ -1,0 +1,86 @@
+set test "uprobe_mold"
+set script $srcdir/$subdir/uprobe_mold.stp
+set src $srcdir/$subdir/uprobe_mold.c
+set exe ./uprobe_mold.x
+
+proc run_uprobe_mold_arm { arm flags require_bias } {
+    global test script src exe subdir
+
+    set armtest "$test $arm"
+    catch {exec rm -f $exe}
+    set res [target_compile $src $exe executable $flags]
+    if {$res != ""} {
+        verbose "target_compile failed: $res" 2
+        if {$require_bias} {
+            untested "$armtest (linker unavailable)"
+            return
+        }
+        fail "$armtest compile"
+        return
+    }
+    pass "$armtest compile"
+
+    if {$require_bias} {
+        set bias_seen 0
+        if {![catch {exec readelf -lW $exe} out]} {
+            foreach line [split $out "\n"] {
+                if {[regexp {^\s*LOAD\s+(0x[0-9a-f]+)\s+(0x[0-9a-f]+)} $line -> off va]} {
+                    if {$off ne $va} { set bias_seen 1 }
+                }
+            }
+        }
+        if {$bias_seen} {
+            pass "$armtest PT_LOAD bias present"
+        } else {
+            fail "$armtest PT_LOAD bias missing"
+        }
+    }
+
+    # uprobe_mold.stp begins with "#! stap -p4", so stap_run_batch runs
+    # stap -p4 on it via PATH, consistent with other uprobe tests.
+    set rc [stap_run_batch $script]
+    if {$rc == 0} {
+        pass "$armtest -p4"
+    } else {
+        fail "$armtest -p4"
+    }
+
+    # Runtime execution requires root/kernel module loading, so only run
+    # -p5 under installcheck; plain make check stops after the -p4 check.
+    if {![installtest_p]} {
+        untested "$armtest -p5"
+        return
+    }
+    if {$rc != 0} {
+        fail "$armtest -p5"
+        return
+    }
+
+    set hits 0
+    set mismatch 0
+    spawn stap $script -c "./uprobe_mold.x"
+    expect {
+        -timeout 60
+        -re {WARNING: Build-id mismatch} { set mismatch 1; exp_continue }
+        -re {uprobe_mold target_func hit} { incr hits; exp_continue }
+        timeout { }
+        eof { }
+    }
+    catch {close}; catch {wait}
+    if {$hits == 1 && $mismatch == 0} {
+        pass "$armtest -p5"
+    } else {
+        fail "$armtest -p5 (hits=$hits mismatch=$mismatch)"
+    }
+    catch {exec rm -f $exe}
+}
+
+run_uprobe_mold_arm mold \
+    "additional_flags=-g additional_flags=-fPIE additional_flags=-pie additional_flags=-fuse-ld=mold" \
+    1
+
+run_uprobe_mold_arm ld \
+    "additional_flags=-g additional_flags=-fPIE additional_flags=-pie additional_flags=-fuse-ld=bfd" \
+    0
+
+catch {exec rm -f $exe}
