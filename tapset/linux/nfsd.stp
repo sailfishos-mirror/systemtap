@@ -1327,6 +1327,56 @@ probe nfsd.proc4.rename.return =
 	retstr = sprintf("%s", nfsderror($return))
 }
 
+/**
+ * probe nfsd.proc3.verify - NFSv3 server verifying a file handle
+ *
+ * @client_ip: the ip address of client
+ * @proto: transfer protocol
+ * @version: nfs version
+ */
+probe nfsd.proc3.verify = kernel.function("fh_verify") !,
+                          module("nfsd").function("fh_verify") ?
+{
+	if ($rqstp->rq_vers != 3)
+		next
+	client_ip = addr_from_rqst_str($rqstp)
+	proto = $rqstp->rq_prot
+	version = 3
+	name = "nfsd.proc3.verify"
+	argstr = kernel_string($rqstp->rq_procinfo->pc_name)
+}
+
+/**
+ * probe nfsd.proc3.verify.return - NFSv3 server verified a file handle
+ *
+ * @client_ip: the ip address of client
+ * @proto: transfer protocol
+ * @version: nfs version
+ * @verified_pc_name: NFSv3 procedure name for the verified file handle
+ * @verified_path: resolved path for the verified file handle
+ */
+probe nfsd.proc3.verify.return =
+		kernel.function("fh_verify").return !,
+		module("nfsd").function("fh_verify").return ?
+{
+	verified_pc_name = ""
+	verified_path = ""
+	rqstp = @entry($rqstp)
+	fhp = @entry($fhp)
+	if ($return != 0 || rqstp->rq_vers != 3)
+		next
+	client_ip = addr_from_rqst_str(rqstp)
+	proto = rqstp->rq_prot
+	version = 3
+	name = "nfsd.proc3.verify.return"
+	retstr = sprintf("%s", nfsderror($return))
+	verified_pc_name = kernel_string(rqstp->rq_procinfo->pc_name)
+	if (fhp->fh_dentry && fhp->fh_export)
+		verified_path = task_dentry_path(task_current(),
+						 fhp->fh_dentry,
+						 fhp->fh_export->ex_path->mnt)
+}
+
 probe nfsd.entries = nfsd.open,
                      nfsd.read,
                      nfsd.write,

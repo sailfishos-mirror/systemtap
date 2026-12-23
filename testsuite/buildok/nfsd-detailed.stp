@@ -198,6 +198,15 @@ probe nfsd.proc.rename.return
 	printf("%s(%s)\n", name, retstr)
 }
 
+probe nfsd.proc3.verify
+{
+	printf("%s(%s)\n", name, argstr)
+}
+probe nfsd.proc3.verify.return
+{
+	printf("%s(%s) %s %s\n", name, retstr, verified_pc_name, verified_path)
+}
+
 #
 # nfsd.proc meta tests
 #

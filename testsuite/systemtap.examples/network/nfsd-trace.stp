@@ -8,15 +8,36 @@
 // later version.
 
 
+global verify_ip
+global verify_time
+
+probe nfsd.proc3.verify {
+  verify_ip[tid()] = client_ip
+  verify_time[tid()] = gettimeofday_s()
+}
+
+probe nfsd.proc3.verify.return {
+  if (verified_path != "")
+    printf("%s %s %s %s\n",
+           tz_ctime(verify_time[tid()]), verify_ip[tid()],
+           verified_pc_name, verified_path)
+  delete verify_ip[tid()]
+  delete verify_time[tid()]
+}
+
 probe nfsd.proc.entries {
-  printf("%s %s %s %s ", tz_ctime(gettimeofday_s()), client_ip, name, argstr);
-  filename .= "" // ensure this var exists for all nfsd probes
-  if (fh)
-    printf("%s%s%s",
-           task_dentry_path(task_current(),
-                            fh->fh_dentry,
-                            fh->fh_export->ex_path->mnt),
-           (filename == "") ? "" : "/",
-           filename)
-  printf("\n")
+  // NFSv3 entry probes see unverified file handles (fh_dentry/fh_export NULL);
+  // those are handled by the nfsd.proc3.verify pair above.
+  if (version != 3) {
+    printf("%s %s %s %s ", tz_ctime(gettimeofday_s()), client_ip, name, argstr);
+    filename .= "" // ensure this var exists for all nfsd probes
+    if (fh && fh->fh_dentry && fh->fh_export)
+      printf("%s%s%s",
+             task_dentry_path(task_current(),
+                              fh->fh_dentry,
+                              fh->fh_export->ex_path->mnt),
+             (filename == "") ? "" : "/",
+             filename)
+    printf("\n")
+  }
 }
