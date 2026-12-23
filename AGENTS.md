@@ -103,6 +103,12 @@ make check RUNTESTFLAGS="check.exp" CHECK_ONLY="badname fntimes"
 - For load-sensitive flakes (stdout ordering, timing races), check whether
   `stress-ng` (or `stress`) is on `PATH` and re-run the test under CPU
   load, e.g. `stress-ng --cpu 0 --timeout 60s` in the background.
+- When a change might affect compile/runtime performance drastically,
+  compare `TIMESTAMP_MS:`/`HEARTBEAT_MS:` lines in `testsuite/systemtap.log`
+  (emitted by `record_test` in `testsuite/lib/systemtap.exp`) before and
+  after the patch, not just PASS/FAIL counts. Also fact-check claimed
+  runtime regressions against completed runs/log timestamps first; buildbot
+  durations can include lost-worker retries.
 
 ### Valgrind on new translator code
 
