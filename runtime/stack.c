@@ -331,28 +331,19 @@ _stp_stack_unwind_one_kernel(struct context *c, unsigned depth)
 	struct unwind_frame_info *info = NULL;
 	int ret;
 
+	if (! c->kregs) {
+		/* Without kernel pt_regs, unwinding is done by the kernel
+		 * stack unwinder in _stp_stack_kernel_fill_no_kregs().
+		 * Do not try to synthesize live registers here: doing so
+		 * starts the DWARF unwinder inside our own probe handler,
+		 * whose unwind data is incomplete/unreliable. */
+		return 0;
+	}
+
 	if (depth == 0) { /* Start by fetching the current PC. */
 		dbug_unwind(1, "STARTING kernel unwind\n");
 
-		if (! c->kregs) {
-			/* Even the current PC is unknown; so we have
-			 * absolutely no data at any depth.
-			 *
-			 * Note that unlike _stp_stack_kernel_print(),
-			 * we can't fall back to calling dump_trace()
-			 * to obtain the backtrace -- since that
-			 * returns a string, which we would have to
-			 * tokenize. Callers that want to use the
-			 * dump_trace() fallback should call
-			 * _stp_stack_kernel_print() and do their own
-			 * tokenization of the result. */
-#if defined (__i386__) || defined (__x86_64__)
-		        arch_unw_init_frame_info(&c->uwcontext_kernel.info, NULL, 0);
-		        return UNW_PC(&c->uwcontext_kernel.info);
-#else
-			return 0;
-#endif
-		} else if (c->probe_type == stp_probe_type_kretprobe
+		if (c->probe_type == stp_probe_type_kretprobe
 			   && c->ips.krp.pi) {
 			return (unsigned long)_stp_ret_addr_r(c->ips.krp.pi);
 		} else {
@@ -399,11 +390,50 @@ _stp_stack_unwind_one_kernel(struct context *c, unsigned depth)
 #endif
 }
 
+#ifdef STP_USE_DWARF_UNWINDER
+/* Populate the kernel unwind cache using the kernel's own stack unwinder.
+ * Used for probes that do not supply kernel pt_regs (begin/end/timer/etc.),
+ * where synthesizing live registers inside our probe handler produces poor
+ * and incomplete backtraces. */
+static void
+_stp_stack_kernel_fill_no_kregs(struct context *c)
+{
+	unsigned int nr;
+#if defined(STAPCONF_STACK_TRACE_SAVE_REGS)
+	nr = stack_trace_save(c->uwcache_kernel.pc, MAXBACKTRACE, 2);
+	dbug_unwind(1, "kernel stack_trace_save entries: %u\n", nr);
+#else
+	struct stack_trace trace;
+
+	memset(&trace, 0, sizeof(trace));
+	trace.max_entries = MAXBACKTRACE;
+	trace.entries = c->uwcache_kernel.pc;
+	trace.skip = 2;
+	save_stack_trace(&trace);
+	nr = trace.nr_entries;
+	dbug_unwind(1, "kernel save_stack_trace entries: %u\n", nr);
+	if (nr > MAXBACKTRACE)
+		nr = MAXBACKTRACE;
+	while (nr > 0 && trace.entries[nr - 1] == ULONG_MAX)
+		nr--;
+#endif
+	c->uwcache_kernel.depth = nr;
+	c->uwcache_kernel.state = uwcache_finished;
+}
+#endif
+
 static unsigned long _stp_stack_kernel_get(struct context *c, unsigned depth)
 {
 	unsigned long pc = 0;
 
 	if (c->uwcache_kernel.state == uwcache_uninitialized) {
+#ifdef STP_USE_DWARF_UNWINDER
+		if (! c->kregs) {
+			_stp_stack_kernel_fill_no_kregs(c);
+			return depth < c->uwcache_kernel.depth
+			       ? c->uwcache_kernel.pc[depth] : 0;
+		}
+#endif
 		c->uwcache_kernel.depth = 0;
 		c->uwcache_kernel.state = uwcache_partial;
 	}
@@ -466,7 +496,7 @@ static void _stp_stack_kernel_print(struct context *c, int sym_flags)
                          * duplicate output in the resulting stack trace.  The
                          * print_addr_seen helps to prevent that.  Test covered
                          * by backtrace.exp. */
-			if (!print_addr_seen)
+			if (!print_addr_seen && c->kregs)
 				_stp_stack_print_fallback(c, UNW_SP(&c->uwcontext_kernel.info),
 							  &c->uwcontext_kernel.info.regs,
 							  sym_flags, remaining, 0);

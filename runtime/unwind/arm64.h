@@ -71,36 +71,6 @@ static inline void arch_unw_init_frame_info(struct unwind_frame_info *info,
                                             /*const*/ struct pt_regs *regs,
 					    int sanitize)
 {
-	/* FIXME The synthetic generation of pt_regs information does not work. */
-	if (regs == NULL) {
-	    asm("1:\n\t"
-		"stp x0, x1, [%2, #0]\n\t"
-		"stp x2, x3, [%2, #16]\n\t"
-		"stp x4, x5, [%2, #32]\n\t"
-		"stp x6, x7, [%2, #48]\n\t"
-		"stp x8, x9, [%2, #64]\n\t"
-		"stp x10, x11, [%2, #80]\n\t"
-		"stp x12, x13, [%2, #96]\n\t"
-		"stp x14, x15, [%2, #112]\n\t"
-		"stp x16, x17, [%2, #128]\n\t"
-		"stp x18, x19, [%2, #144]\n\t"
-		"stp x20, x21, [%2, #160]\n\t"
-		"stp x22, x23, [%2, #176]\n\t"
-		"stp x24, x25, [%2, #192]\n\t"
-		"stp x26, x27, [%2, #208]\n\t"
-		"stp x29, x30, [%2, #224]\n\t"
-		"mov sp, x16\n\t"
-		"str x16, [%2, #240]\n\t"
-		"adr x17, 1b\n\t"
-		"str x17, [%1, #240]\n\t"
-		"ldp x16, x17, [%2, #128]\n\t"
-		: "=m" (info->regs),
-		  "=r" (info->regs.pc)
-		: "r" (&info->regs)
-		);
-	    return;
-	}
-
 	if (&info->regs == regs) { /* happens when unwinding kernel->user */
 		info->call_frame = 1;
 		return;

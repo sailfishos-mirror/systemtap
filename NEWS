@@ -1,5 +1,11 @@
 * What's new in version 5.7, PRERELEASE
 
+- Kernel backtraces from probes that do not supply kernel pt_regs
+  (such as begin/end/timer and tracepoint probes) now use the kernel's
+  own stack unwinder instead of DWARF-unwinding from synthesized live
+  registers.  This avoids truncated and inexact backtraces through the
+  probe handler's module frames (BZ25853).
+
 - Pretty-printing DWARF context variables ($foo$, $$vars, $$parms, etc.)
   now renders enumeration-typed values using their enumerator names, with
   decimal fallback for values not matching any enumerator.
